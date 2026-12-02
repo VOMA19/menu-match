@@ -1,42 +1,97 @@
-import { LogIn } from 'lucide-react'
+import { ArrowRight, LogIn, Sparkles, Users, UtensilsCrossed, Vote } from 'lucide-react'
 import { useState } from 'react'
+import type { FormEvent } from 'react'
+import { ThemeToggle } from '../components/ThemeToggle'
 import type { ScreenId } from '../types/menuMatch'
 
 interface HomeScreenProps {
+    /** Codice della serata demo: in assenza di backend è l'unico codice valido. */
+    codiceAtteso?: string
     onNavigate: (screen: ScreenId) => void
 }
 
+const PASSI = [
+    { icona: Users, testo: 'Invita il gruppo' },
+    { icona: Vote, testo: 'Votate con uno swipe' },
+    { icona: UtensilsCrossed, testo: 'Scoprite il match' },
+]
+
 /** MU-Fig.1 — Home */
-export function HomeScreen({ onNavigate }: HomeScreenProps) {
+export function HomeScreen({ codiceAtteso, onNavigate }: HomeScreenProps) {
     const [codice, setCodice] = useState('')
+    const [errore, setErrore] = useState<string | null>(null)
+
+    const handleEntra = (event: FormEvent) => {
+        event.preventDefault()
+        const pulito = codice.trim()
+        if (!pulito) {
+            setErrore('Inserisci il codice invito ricevuto dal creatore della serata.')
+            return
+        }
+        if (codiceAtteso && pulito !== codiceAtteso) {
+            setErrore(`Nessuna serata trovata con il codice "${pulito}".`)
+            return
+        }
+        setErrore(null)
+        onNavigate('joinEvening')
+    }
 
     return (
-        <div className="flex min-h-full flex-col bg-[#F8FAFC]">
-            <header className="bg-[#1A2634] px-6 pb-10 pt-12 text-center">
+        <div className="flex min-h-full flex-col bg-canvas">
+            <header className="app-header rounded-b-[2.5rem] px-6 pb-12 pt-14 text-center">
+                <ThemeToggle className="absolute right-4 top-4" />
                 <div
-                    className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-orange-500 text-lg font-bold text-white"
+                    className="mx-auto mb-5 flex h-20 w-20 rotate-3 items-center justify-center rounded-3xl bg-gradient-to-br from-orange-400 to-accent text-2xl font-extrabold tracking-tight text-white shadow-xl shadow-orange-500/30"
                     aria-hidden="true"
                 >
                     MM
                 </div>
-                <h1 className="text-2xl font-bold text-white">Menu Match</h1>
-                <p className="mx-auto mt-3 max-w-xs text-sm text-slate-300">
+                <h1 className="text-3xl font-extrabold tracking-tight text-white">Menu Match</h1>
+                <p className="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-slate-300">
                     Meno discussioni su dove andare, più tempo per stare insieme
                 </p>
+
+                <ol className="mt-8 grid grid-cols-3 gap-2" aria-label="Come funziona">
+                    {PASSI.map(({ icona: Icona, testo }, indice) => (
+                        <li
+                            key={testo}
+                            className="flex flex-col items-center gap-2 rounded-2xl bg-white/5 px-2 py-3 ring-1 ring-white/10"
+                        >
+                            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10">
+                                <Icona className="h-4 w-4 text-orange-300" aria-hidden="true" />
+                            </span>
+                            <span className="text-[11px] font-medium leading-tight text-slate-200">
+                                <span className="sr-only">Passo {indice + 1}: </span>
+                                {testo}
+                            </span>
+                        </li>
+                    ))}
+                </ol>
             </header>
 
-            <main className="flex flex-1 flex-col gap-6 px-6 py-8">
+            <main className="flex flex-1 animate-fade-up flex-col gap-5 px-6 py-8">
                 <button
                     type="button"
                     aria-label="Crea una nuova serata"
                     onClick={() => onNavigate('filters')}
-                    className="w-full rounded-xl bg-[#1E6F50] px-4 py-4 text-base font-semibold text-white shadow-sm transition-colors hover:bg-[#16563D] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E6F50]"
+                    className="btn-primary group"
                 >
+                    <Sparkles className="h-5 w-5" aria-hidden="true" />
                     Crea Serata
+                    <ArrowRight
+                        className="h-5 w-5 transition-transform group-hover:translate-x-0.5"
+                        aria-hidden="true"
+                    />
                 </button>
 
-                <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
-                    <label htmlFor="codice-invito" className="mb-2 block text-sm font-medium text-[#1A2634]">
+                <div className="flex items-center gap-3 text-xs font-medium uppercase tracking-wider text-muted">
+                    <span className="h-px flex-1 bg-line" />
+                    hai un invito?
+                    <span className="h-px flex-1 bg-line" />
+                </div>
+
+                <form className="card p-4" onSubmit={handleEntra} noValidate>
+                    <label htmlFor="codice-invito" className="mb-2 block text-sm font-semibold text-ink">
                         Codice Invito
                     </label>
                     <div className="flex gap-2">
@@ -44,29 +99,39 @@ export function HomeScreen({ onNavigate }: HomeScreenProps) {
                             id="codice-invito"
                             type="text"
                             placeholder="XYZ"
+                            autoComplete="off"
+                            maxLength={8}
                             value={codice}
-                            onChange={(event) => setCodice(event.target.value.toUpperCase())}
-                            aria-label="Codice invito"
-                            className="w-full rounded-lg border border-[#E2E8F0] px-3 py-3 text-sm text-[#1A2634] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E6F50]"
+                            onChange={(event) => {
+                                setCodice(event.target.value.toUpperCase())
+                                setErrore(null)
+                            }}
+                            aria-invalid={errore ? true : undefined}
+                            aria-describedby={errore ? 'codice-invito-errore' : undefined}
+                            className="field font-mono text-base tracking-[0.3em]"
                         />
                         <button
-                            type="button"
+                            type="submit"
                             aria-label="Entra come ospite con il codice invito"
-                            onClick={() => onNavigate('joinEvening')}
-                            className="shrink-0 whitespace-nowrap rounded-lg border border-[#1E6F50] px-4 py-3 text-sm font-semibold text-[#1E6F50] transition-colors hover:bg-[#E6F4EF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E6F50]"
+                            className="shrink-0 whitespace-nowrap rounded-xl border border-brand-fg px-4 py-3 text-sm font-semibold text-brand-fg transition-all hover:bg-brand-soft active:scale-[0.97] focus-ring"
                         >
                             Entra (Ospite)
                         </button>
                     </div>
-                </div>
+                    {errore && (
+                        <p id="codice-invito-errore" role="alert" className="field-error">
+                            {errore}
+                        </p>
+                    )}
+                </form>
             </main>
 
-            <footer className="px-6 pb-8 text-center">
+            <footer className="px-6 pb-16 text-center">
                 <button
                     type="button"
                     aria-label="Vai alla pagina di accesso o registrazione"
                     onClick={() => onNavigate('auth')}
-                    className="inline-flex items-center gap-1 text-sm font-medium text-[#1E6F50] underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E6F50]"
+                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-brand-fg transition-colors hover:bg-brand-soft focus-ring"
                 >
                     <LogIn className="h-4 w-4" aria-hidden="true" />
                     Accedi · Registrati

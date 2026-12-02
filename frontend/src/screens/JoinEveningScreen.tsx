@@ -1,5 +1,6 @@
-import { Users } from 'lucide-react'
+import { Check, EyeOff, Users } from 'lucide-react'
 import { useState } from 'react'
+import { ScreenHeader } from '../components/ScreenHeader'
 import type { Partecipante, PreferenzaAlimentare, ScreenId } from '../types/menuMatch'
 
 interface JoinEveningScreenProps {
@@ -22,6 +23,7 @@ export function JoinEveningScreen({
 }: JoinEveningScreenProps) {
     const [nickname, setNickname] = useState('Giulia')
     const [preferenze, setPreferenze] = useState<PreferenzaAlimentare[]>([])
+    const [nicknameMancante, setNicknameMancante] = useState(false)
 
     const togglePreferenza = (preferenza: PreferenzaAlimentare) => {
         setPreferenze((precedenti) =>
@@ -32,70 +34,106 @@ export function JoinEveningScreen({
     }
 
     const handlePronto = () => {
-        onJoin({ id: `guest-${Date.now()}`, nome: nickname || 'Ospite', stato: 'Pronto' })
+        const nome = nickname.trim()
+        if (!nome) {
+            setNicknameMancante(true)
+            return
+        }
+        onJoin({ id: `guest-${Date.now()}`, nome, stato: 'Pronto' })
         onNavigate('lobby')
     }
 
     return (
-        <div className="flex min-h-full flex-col bg-[#F8FAFC]">
-            <header className="bg-[#1A2634] px-6 py-6">
-                <h1 className="text-xl font-bold text-white">Entra nella serata</h1>
-                <p className="mt-1 text-sm text-slate-300">
-                    Serata di {nomeCreatore} · {codiceInvito}
-                </p>
-            </header>
+        <div className="flex min-h-full flex-col bg-canvas">
+            <ScreenHeader
+                title="Entra nella serata"
+                subtitle={
+                    <>
+                        Serata di <span className="font-semibold text-white">{nomeCreatore}</span> ·{' '}
+                        <span className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono tracking-widest text-orange-200">
+                            {codiceInvito}
+                        </span>
+                    </>
+                }
+                onBack={() => onNavigate('home')}
+                backLabel="Torna alla home"
+            />
 
-            <main className="flex flex-1 flex-col gap-6 px-6 py-8">
-                <div>
-                    <label htmlFor="nickname" className="mb-1 block text-sm font-medium text-[#1A2634]">
-                        Nickname
-                    </label>
-                    <input
-                        id="nickname"
-                        type="text"
-                        value={nickname}
-                        onChange={(event) => setNickname(event.target.value)}
-                        className="w-full rounded-lg border border-[#E2E8F0] px-3 py-3 text-sm text-[#1A2634] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E6F50]"
-                    />
+            <main className="flex flex-1 animate-fade-up flex-col gap-5 px-6 py-6">
+                <div className="card flex items-center gap-4 p-4">
+                    <span
+                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-orange-400 to-accent text-lg font-bold text-white shadow-md shadow-orange-500/25"
+                        aria-hidden="true"
+                    >
+                        {(nickname.trim().charAt(0) || '?').toUpperCase()}
+                    </span>
+                    <div className="flex-1">
+                        <label htmlFor="nickname" className="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted">
+                            Nickname
+                        </label>
+                        <input
+                            id="nickname"
+                            type="text"
+                            value={nickname}
+                            maxLength={20}
+                            autoComplete="nickname"
+                            onChange={(event) => {
+                                setNickname(event.target.value)
+                                setNicknameMancante(false)
+                            }}
+                            aria-invalid={nicknameMancante ? true : undefined}
+                            aria-describedby={nicknameMancante ? 'nickname-errore' : undefined}
+                            className="field py-2.5 text-base font-medium"
+                        />
+                        {nicknameMancante && (
+                            <p id="nickname-errore" role="alert" className="field-error">
+                                Scegli un nickname per farti riconoscere dal gruppo.
+                            </p>
+                        )}
+                    </div>
                 </div>
 
-                <fieldset>
-                    <legend className="mb-2 text-sm font-medium text-[#1A2634]">Preferenze alimentari</legend>
-                    <div className="flex flex-wrap gap-2" role="group" aria-label="Preferenze alimentari">
-                        {PREFERENZE.map((preferenza) => (
-                            <button
-                                key={preferenza}
-                                type="button"
-                                aria-pressed={preferenze.includes(preferenza)}
-                                onClick={() => togglePreferenza(preferenza)}
-                                className={`rounded-full border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E6F50] ${
-                                    preferenze.includes(preferenza)
-                                        ? 'border-[#1E6F50] bg-[#E6F4EF] text-[#1E6F50]'
-                                        : 'border-[#E2E8F0] bg-white text-[#1A2634] hover:bg-slate-50'
-                                }`}
-                            >
-                                {preferenza}
-                            </button>
-                        ))}
+                <fieldset className="card p-4">
+                    <legend className="section-title float-left mb-3 w-full">Preferenze alimentari</legend>
+                    <div className="clear-both flex flex-wrap gap-2" role="group" aria-label="Preferenze alimentari">
+                        {PREFERENZE.map((preferenza) => {
+                            const attiva = preferenze.includes(preferenza)
+                            return (
+                                <button
+                                    key={preferenza}
+                                    type="button"
+                                    aria-pressed={attiva}
+                                    onClick={() => togglePreferenza(preferenza)}
+                                    className="option inline-flex items-center gap-1.5 rounded-full px-3.5"
+                                >
+                                    {attiva && <Check className="h-3.5 w-3.5 animate-pop" aria-hidden="true" />}
+                                    {preferenza}
+                                </button>
+                            )
+                        })}
                     </div>
-                    <p className="mt-2 text-xs text-slate-500">
+                    <p className="mt-3 flex items-start gap-1.5 text-xs text-muted">
+                        <EyeOff className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         Usate solo per filtrare i locali: non mostrate agli altri partecipanti
                     </p>
                 </fieldset>
 
-                <div className="flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 py-3">
-                    <Users className="h-4 w-4 text-[#1E6F50]" aria-hidden="true" />
-                    <span className="text-sm text-[#1A2634]">{numeroInLobby} partecipanti in lobby</span>
+                <div className="flex items-center gap-3 rounded-2xl border border-brand-fg/20 bg-brand-soft px-4 py-3">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-surface shadow-sm">
+                        <Users className="h-4 w-4 text-brand-fg" aria-hidden="true" />
+                    </span>
+                    <span className="text-sm font-medium text-brand-fg">{numeroInLobby} partecipanti in lobby</span>
                 </div>
             </main>
 
-            <footer className="px-6 pb-8 pt-2">
+            <footer className="footer-bar">
                 <button
                     type="button"
                     aria-label="Sono pronto, entra nella lobby"
                     onClick={handlePronto}
-                    className="w-full rounded-xl bg-[#1E6F50] px-4 py-4 text-base font-semibold text-white shadow-sm transition-colors hover:bg-[#16563D] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E6F50]"
+                    className="btn-primary"
                 >
+                    <Check className="h-5 w-5" aria-hidden="true" />
                     Sono Pronto
                 </button>
             </footer>

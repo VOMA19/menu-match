@@ -1,76 +1,117 @@
-import { AlertTriangle, ArrowLeft, ExternalLink, Globe, Image as ImageIcon, Map as MapIcon, Plus } from 'lucide-react'
+import { AlertTriangle, Check, ExternalLink, Globe, Map as MapIcon, Plus, SearchX, Star, Tags } from 'lucide-react'
 import { useState } from 'react'
+import { RestaurantCover } from '../components/RestaurantCover'
+import { ScreenHeader } from '../components/ScreenHeader'
+import { useTimer } from '../hooks/useTimer'
 import { VOCABOLARIO_TAG_COMMUNITY } from '../types/menuMatch'
-import type { Ristorante, ScreenId, TagCommunity } from '../types/menuMatch'
+import type { Ristorante, ScreenId } from '../types/menuMatch'
+import { SOGLIA_VISIBILITA_PUBBLICA } from '../utils/tagCommunity'
 
 interface RestaurantDetailScreenProps {
-    ristorante: Ristorante
-    onAggiungiTag: (ristoranteId: string, tag: TagCommunity) => void
+    /** Può mancare se la lista dei locali è vuota: in quel caso si mostra uno stato dedicato. */
+    ristorante: Ristorante | undefined
+    /** Tag già segnalati dall'utente corrente su questo locale (un solo contributo per tag). */
+    mieiTag?: string[]
+    onAggiungiTag: (ristoranteId: string, label: string) => void
     onNavigate: (screen: ScreenId) => void
 }
 
-const SOGLIA_VISIBILITA_PUBBLICA = 3
+const AVVISO_ALLERGENI_DEFAULT = 'Verificare direttamente con il locale in caso di intolleranze gravi'
 
 /** MU-Fig.6 — Dettaglio Locale */
 export function RestaurantDetailScreen({
     ristorante,
+    mieiTag = [],
     onAggiungiTag,
     onNavigate,
 }: RestaurantDetailScreenProps) {
     const [toast, setToast] = useState<string | null>(null)
     const [selettoreAperto, setSelettoreAperto] = useState(false)
+    const programma = useTimer()
 
     const mostraToast = (messaggio: string) => {
         setToast(messaggio)
-        window.setTimeout(() => setToast(null), 2000)
+        programma(() => setToast(null), 2000)
     }
 
-    const handleAggiungiTag = (label: (typeof VOCABOLARIO_TAG_COMMUNITY)[number]) => {
-        onAggiungiTag(ristorante.id, { label, conteggio: 1, pubblico: false })
+    if (!ristorante) {
+        return (
+            <div className="flex min-h-full flex-col bg-canvas">
+                <ScreenHeader
+                    title="Dettaglio Locale"
+                    onBack={() => onNavigate('results')}
+                    backLabel="Torna ai risultati finali"
+                />
+                <main className="flex flex-1 animate-fade-up flex-col items-center justify-center gap-4 px-8 py-10 text-center">
+                    <span className="flex h-16 w-16 items-center justify-center rounded-full bg-raised ring-1 ring-line">
+                        <SearchX className="h-7 w-7 text-muted" aria-hidden="true" />
+                    </span>
+                    <h2 className="text-lg font-bold text-ink">Locale non disponibile</h2>
+                    <p className="text-sm leading-relaxed text-muted">
+                        Non è stato selezionato nessun locale. Torna ai risultati per sceglierne uno.
+                    </p>
+                </main>
+            </div>
+        )
+    }
+
+    const handleAggiungiTag = (label: string) => {
+        if (mieiTag.includes(label)) return
+        onAggiungiTag(ristorante.id, label)
         setSelettoreAperto(false)
         mostraToast(`Tag "${label}" aggiunto`)
     }
 
+    const tagCommunity = ristorante.tagCommunity ?? []
+
     return (
-        <div className="flex min-h-full flex-col bg-[#F8FAFC]">
-            <header className="flex items-center gap-3 bg-[#1A2634] px-6 py-6">
-                <button
-                    type="button"
-                    aria-label="Torna ai risultati finali"
-                    onClick={() => onNavigate('results')}
-                    className="rounded-full p-1 text-white transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        <div className="flex min-h-full flex-col bg-canvas">
+            <ScreenHeader
+                title="Dettaglio Locale"
+                onBack={() => onNavigate('results')}
+                backLabel="Torna ai risultati finali"
+            />
+
+            <main className="flex flex-1 animate-fade-up flex-col gap-5 px-6 py-6 pb-16">
+                <div className="card overflow-hidden">
+                    <RestaurantCover seed={ristorante.id} className="h-44" />
+                    <div className="flex flex-col gap-3 p-4">
+                        <div className="flex items-start justify-between gap-3">
+                            <div>
+                                <h2 className="text-xl font-bold tracking-tight text-ink">{ristorante.nome}</h2>
+                                <p className="mt-0.5 text-sm text-muted">
+                                    Rating: {ristorante.ratingLabel ?? 'n.d.'} · Fonte: {ristorante.fonte}
+                                </p>
+                            </div>
+                            {ristorante.ratingLabel && (
+                                <span
+                                    className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warn-soft px-2.5 py-1 text-sm font-bold text-warn ring-1 ring-warn-border"
+                                    aria-hidden="true"
+                                >
+                                    <Star className="h-3.5 w-3.5 fill-current" />
+                                    {ristorante.ratingLabel}
+                                </span>
+                            )}
+                        </div>
+
+                        {ristorante.tags.length > 0 && (
+                            <div className="flex flex-wrap gap-2">
+                                {ristorante.tags.map((tag) => (
+                                    <span key={tag} className="tag">
+                                        {tag}
+                                    </span>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                <div
+                    role="note"
+                    className="flex items-start gap-2.5 rounded-2xl border border-warn-border bg-warn-soft p-3.5"
                 >
-                    <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-                </button>
-                <h1 className="text-xl font-bold text-white">Dettaglio Locale</h1>
-            </header>
-
-            <main className="flex flex-1 flex-col gap-5 px-6 py-6">
-                <div className="flex h-40 items-center justify-center rounded-xl bg-slate-100">
-                    <ImageIcon className="h-12 w-12 text-slate-300" aria-hidden="true" />
-                </div>
-
-                <div>
-                    <h2 className="text-lg font-bold text-[#1A2634]">{ristorante.nome}</h2>
-                    <p className="text-sm text-slate-500">
-                        Rating: {ristorante.ratingLabel ?? 'n.d.'} · Fonte: {ristorante.fonte}
-                    </p>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                    {ristorante.tags.map((tag) => (
-                        <span
-                            key={tag}
-                            className="rounded-full bg-[#E6F4EF] px-3 py-1 text-xs font-medium text-[#1E6F50]"
-                        >
-                            {tag}
-                        </span>
-                    ))}
-                </div>
-
-                <div className="flex items-start gap-2 rounded-lg border border-[#FDE68A] bg-[#FEF3C7] p-3">
-                    <AlertTriangle className="h-4 w-4 shrink-0 text-[#D97706]" aria-hidden="true" />
-                    <p className="text-sm text-[#92620A]">{ristorante.allergeniAvviso}</p>
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
+                    <p className="text-sm text-warn-ink">{ristorante.allergeniAvviso || AVVISO_ALLERGENI_DEFAULT}</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
@@ -78,70 +119,107 @@ export function RestaurantDetailScreen({
                         type="button"
                         aria-label="Apri la mappa del locale"
                         onClick={() => mostraToast('Apertura mappa esterna…')}
-                        className="flex items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-3 py-3 text-sm font-semibold text-[#1A2634] transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E6F50]"
+                        className="btn-secondary"
                     >
-                        <MapIcon className="h-4 w-4" aria-hidden="true" />
+                        <MapIcon className="h-4 w-4 text-brand-fg" aria-hidden="true" />
                         Apri Mappa
                     </button>
                     <button
                         type="button"
                         aria-label="Apri il sito ufficiale del locale"
                         onClick={() => mostraToast('Apertura sito ufficiale…')}
-                        className="flex items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-3 py-3 text-sm font-semibold text-[#1A2634] transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E6F50]"
+                        disabled={!ristorante.sitoUfficiale}
+                        title={ristorante.sitoUfficiale ? undefined : 'Sito ufficiale non disponibile'}
+                        className="btn-secondary disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                        <Globe className="h-4 w-4" aria-hidden="true" />
+                        <Globe className="h-4 w-4 text-brand-fg" aria-hidden="true" />
                         Sito Ufficiale
                     </button>
                 </div>
 
-                <section aria-label="Tag Community" className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+                <section aria-label="Tag Community" className="card p-4">
                     <div className="flex items-center justify-between">
-                        <h3 className="text-sm font-semibold text-[#1A2634]">Tag Community</h3>
-                        <span className="text-xs text-slate-400">Solo utenti registrati</span>
+                        <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
+                            <Tags className="h-4 w-4 text-warn" aria-hidden="true" />
+                            Tag Community
+                        </h3>
+                        <span className="rounded-full bg-canvas px-2 py-0.5 text-[11px] font-medium text-muted ring-1 ring-line">
+                            Solo utenti registrati
+                        </span>
                     </div>
 
-                    <div className="mt-3 flex flex-wrap gap-2">
-                        {(ristorante.tagCommunity ?? []).map((tag) => (
-                            <span
-                                key={tag.label}
-                                className="rounded-full border border-[#FDE68A] bg-[#FEF3C7] px-3 py-1 text-xs font-medium text-[#D97706]"
-                            >
-                                {tag.label}
-                                {tag.conteggio < SOGLIA_VISIBILITA_PUBBLICA && ' ·'}
-                            </span>
-                        ))}
-                    </div>
+                    {tagCommunity.length > 0 ? (
+                        <ul className="mt-3 flex flex-wrap gap-2" aria-label="Tag segnalati dalla community">
+                            {tagCommunity.map((tag) => {
+                                const inAttesa = tag.conteggio < SOGLIA_VISIBILITA_PUBBLICA
+                                return (
+                                    <li
+                                        key={tag.label}
+                                        className="tag-warn animate-pop"
+                                        title={
+                                            inAttesa
+                                                ? `${tag.conteggio}/${SOGLIA_VISIBILITA_PUBBLICA} segnalazioni: non ancora pubblico`
+                                                : 'Tag pubblico'
+                                        }
+                                    >
+                                        {tag.label}
+                                        {inAttesa && (
+                                            <span aria-label={`, ${tag.conteggio} su ${SOGLIA_VISIBILITA_PUBBLICA} segnalazioni`}>
+                                                {' ·'}
+                                            </span>
+                                        )}
+                                    </li>
+                                )
+                            })}
+                        </ul>
+                    ) : (
+                        <p className="mt-3 text-sm text-muted">Nessun tag ancora: sii il primo a segnalarne uno.</p>
+                    )}
 
                     <button
                         type="button"
                         aria-label="Aggiungi un tag community"
                         onClick={() => setSelettoreAperto((precedente) => !precedente)}
                         aria-expanded={selettoreAperto}
-                        className="mt-3 flex items-center gap-2 rounded-lg border border-[#FDE68A] bg-[#FEF3C7] px-3 py-2 text-sm font-semibold text-[#D97706] transition-colors hover:bg-[#FDE9A8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706]"
+                        aria-controls="vocabolario-tag"
+                        className="mt-3 flex items-center gap-2 rounded-xl border border-dashed border-warn/50 bg-warn-soft/60 px-3 py-2 text-sm font-semibold text-warn transition-all hover:bg-warn-soft active:scale-[0.97] focus-ring [--ring:var(--color-warn)]"
                     >
-                        <Plus className="h-4 w-4" aria-hidden="true" />
+                        <Plus
+                            className={`h-4 w-4 transition-transform ${selettoreAperto ? 'rotate-45' : ''}`}
+                            aria-hidden="true"
+                        />
                         Aggiungi Tag
                     </button>
 
                     {selettoreAperto && (
-                        <div className="mt-3 flex flex-wrap gap-2" role="listbox" aria-label="Vocabolario tag controllato">
-                            {VOCABOLARIO_TAG_COMMUNITY.map((tag) => (
-                                <button
-                                    key={tag}
-                                    type="button"
-                                    role="option"
-                                    aria-selected={false}
-                                    onClick={() => handleAggiungiTag(tag)}
-                                    className="rounded-full border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-medium text-[#1A2634] transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E6F50]"
-                                >
-                                    {tag}
-                                </button>
-                            ))}
+                        <div
+                            id="vocabolario-tag"
+                            className="mt-3 flex animate-fade-up flex-wrap gap-2 rounded-xl bg-canvas p-3 ring-1 ring-line"
+                            role="group"
+                            aria-label="Vocabolario tag controllato"
+                        >
+                            {VOCABOLARIO_TAG_COMMUNITY.map((tag) => {
+                                const giaAggiunto = mieiTag.includes(tag)
+                                return (
+                                    <button
+                                        key={tag}
+                                        type="button"
+                                        onClick={() => handleAggiungiTag(tag)}
+                                        disabled={giaAggiunto}
+                                        aria-label={giaAggiunto ? `${tag} (già aggiunto)` : `Aggiungi il tag ${tag}`}
+                                        className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink shadow-sm transition-all hover:border-warn-border hover:bg-warn-soft hover:text-warn active:scale-95 disabled:cursor-not-allowed disabled:border-brand-fg/30 disabled:bg-brand-soft disabled:text-brand-fg disabled:shadow-none focus-ring dark:bg-raised"
+                                    >
+                                        {giaAggiunto && <Check className="h-3 w-3" aria-hidden="true" />}
+                                        {tag}
+                                    </button>
+                                )
+                            })}
                         </div>
                     )}
 
-                    <p className="mt-3 text-xs text-slate-500">
-                        Contributo registrato (visibile pubblicamente al raggiungimento di 3 utenti distinti)
+                    <p className="mt-3 text-xs leading-relaxed text-muted">
+                        Contributo registrato (visibile pubblicamente al raggiungimento di {SOGLIA_VISIBILITA_PUBBLICA}{' '}
+                        utenti distinti)
                     </p>
                 </section>
             </main>
@@ -150,7 +228,7 @@ export function RestaurantDetailScreen({
                 <div
                     role="status"
                     aria-live="polite"
-                    className="fixed bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full bg-[#1A2634] px-4 py-2 text-sm text-white shadow-lg"
+                    className="fixed bottom-14 left-1/2 z-40 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 animate-pop items-center gap-2 whitespace-nowrap rounded-full bg-ink px-4 py-2.5 text-sm font-medium text-canvas shadow-xl shadow-black/30"
                 >
                     <ExternalLink className="h-4 w-4" aria-hidden="true" />
                     {toast}

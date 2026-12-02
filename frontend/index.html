@@ -1,10 +1,22 @@
 <!doctype html>
-<html lang="en">
+<html lang="it">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>menu-match</title>
+    <title>Menu Match</title>
+    <meta name="theme-color" content="#0B0F19" />
+    <script>
+      // Applica il tema prima del primo paint (dark predefinito) per evitare il flash chiaro.
+      try {
+        var t = localStorage.getItem('menu-match-theme');
+        if (t !== 'light') document.documentElement.classList.add('dark');
+        document.documentElement.style.colorScheme = t === 'light' ? 'light' : 'dark';
+      } catch (e) {
+        document.documentElement.classList.add('dark');
+      }
+    </script>
+    <meta name="description" content="Menu Match: meno discussioni su dove andare, più tempo per stare insieme." />
   </head>
   <body>
     <div id="root"></div>

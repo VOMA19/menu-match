@@ -1,25 +1,34 @@
-import { Heart, Image as ImageIcon, Info, X } from 'lucide-react'
-import { useRef, useState } from 'react'
-import type { Ristorante, ScreenId } from '../types/menuMatch'
+import { Heart, Info, MapPin, SearchX, SlidersHorizontal, Sparkles, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
+import { RestaurantCover } from '../components/RestaurantCover'
+import { ScreenHeader } from '../components/ScreenHeader'
+import type { Ristorante, ScreenId, VotiUtente } from '../types/menuMatch'
 
 interface VotingScreenProps {
     ristoranti: Ristorante[]
-    onVotoCompleto: (voti: Record<string, 'like' | 'dislike'>) => void
+    onVotoCompleto: (voti: VotiUtente) => void
     onNavigate: (screen: ScreenId) => void
 }
+
+const SOGLIA_SWIPE = 100
 
 /** MU-Fig.4 & MU-Fig.8 — Votazione Swipe + Sintesi IA */
 export function VotingScreen({ ristoranti, onVotoCompleto, onNavigate }: VotingScreenProps) {
     const [indice, setIndice] = useState(0)
-    const [voti, setVoti] = useState<Record<string, 'like' | 'dislike'>>({})
+    const [voti, setVoti] = useState<VotiUtente>({})
     const [trascinamento, setTrascinamento] = useState(0)
+    const [inTrascinamento, setInTrascinamento] = useState(false)
     const puntoInizio = useRef<number | null>(null)
 
     const ristoranteCorrente = ristoranti[indice]
     const totale = ristoranti.length
     const progressoPercentuale = (indice / totale) * 100
+    const intensitaLike = Math.min(Math.max(trascinamento / SOGLIA_SWIPE, 0), 1)
+    const intensitaDislike = Math.min(Math.max(-trascinamento / SOGLIA_SWIPE, 0), 1)
 
     const registraVoto = (voto: 'like' | 'dislike') => {
+        if (!ristoranteCorrente) return
         const nuoviVoti = { ...voti, [ristoranteCorrente.id]: voto }
         setVoti(nuoviVoti)
         setTrascinamento(0)
@@ -31,39 +40,83 @@ export function VotingScreen({ ristoranti, onVotoCompleto, onNavigate }: VotingS
         }
     }
 
-    const handlePointerDown = (event: React.PointerEvent) => {
+    // Scorciatoie da tastiera: ← scarta, → vota.
+    useEffect(() => {
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return
+            if (event.key === 'ArrowRight') registraVoto('like')
+            if (event.key === 'ArrowLeft') registraVoto('dislike')
+        }
+        window.addEventListener('keydown', handleKeyDown)
+        return () => window.removeEventListener('keydown', handleKeyDown)
+    })
+
+    const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
         puntoInizio.current = event.clientX
+        setInTrascinamento(true)
+        // Continua a ricevere gli eventi anche se il dito/mouse esce dalla card.
+        try {
+            event.currentTarget.setPointerCapture?.(event.pointerId)
+        } catch {
+            // Puntatore non più attivo (o eventi sintetici): lo swipe funziona comunque.
+        }
     }
 
-    const handlePointerMove = (event: React.PointerEvent) => {
+    const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
         if (puntoInizio.current === null) return
         setTrascinamento(event.clientX - puntoInizio.current)
     }
 
-    const handlePointerUp = () => {
-        if (trascinamento > 100) {
+    const handlePointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+        if (puntoInizio.current === null) return
+        // Lo spostamento si calcola dall'evento: con uno "flick" rapido lo stato potrebbe non essere aggiornato.
+        const spostamento = event.clientX - puntoInizio.current
+        if (spostamento > SOGLIA_SWIPE) {
             registraVoto('like')
-        } else if (trascinamento < -100) {
+        } else if (spostamento < -SOGLIA_SWIPE) {
             registraVoto('dislike')
         } else {
             setTrascinamento(0)
         }
         puntoInizio.current = null
+        setInTrascinamento(false)
     }
 
     if (!ristoranteCorrente) {
-        return null
+        return (
+            <div className="flex min-h-full flex-col bg-canvas">
+                <ScreenHeader
+                    title="Votazione"
+                    subtitle="Nessun locale da votare"
+                    onBack={() => onNavigate('filters')}
+                    backLabel="Torna ai filtri serata"
+                />
+                <main className="flex flex-1 animate-fade-up flex-col items-center justify-center gap-4 px-8 py-10 text-center">
+                    <span className="flex h-16 w-16 items-center justify-center rounded-full bg-raised ring-1 ring-line">
+                        <SearchX className="h-7 w-7 text-muted" aria-hidden="true" />
+                    </span>
+                    <h2 className="text-lg font-bold text-ink">Nessun locale trovato</h2>
+                    <p className="text-sm leading-relaxed text-muted">
+                        Nessun locale corrisponde ai filtri della serata. Prova ad allargare il raggio o a cambiare
+                        fascia di prezzo.
+                    </p>
+                </main>
+                <footer className="footer-bar">
+                    <button type="button" onClick={() => onNavigate('filters')} className="btn-primary">
+                        <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />
+                        Modifica filtri
+                    </button>
+                </footer>
+            </div>
+        )
     }
 
     return (
-        <div className="flex min-h-full flex-col bg-[#F8FAFC]">
-            <header className="bg-[#1A2634] px-6 py-6">
-                <h1 className="text-xl font-bold text-white">
-                    Votazione ({indice + 1}/{totale})
-                </h1>
-                <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/20">
+        <div className="flex min-h-full flex-col bg-canvas">
+            <ScreenHeader title={`Votazione (${indice + 1}/${totale})`} subtitle="Swipe o frecce ← → per votare">
+                <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-white/15">
                     <div
-                        className="h-full rounded-full bg-[#1E6F50] transition-all"
+                        className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-brand transition-all duration-500"
                         style={{ width: `${progressoPercentuale}%` }}
                         role="progressbar"
                         aria-valuenow={indice + 1}
@@ -72,77 +125,109 @@ export function VotingScreen({ ristoranti, onVotoCompleto, onNavigate }: VotingS
                         aria-label="Avanzamento votazione"
                     />
                 </div>
-            </header>
+            </ScreenHeader>
 
             <main className="flex flex-1 flex-col items-center justify-center px-6 py-6">
-                <div
-                    onPointerDown={handlePointerDown}
-                    onPointerMove={handlePointerMove}
-                    onPointerUp={handlePointerUp}
-                    onPointerLeave={handlePointerUp}
-                    style={{
-                        transform: `translateX(${trascinamento}px) rotate(${trascinamento / 20}deg)`,
-                        touchAction: 'pan-y',
-                    }}
-                    className="w-full max-w-sm cursor-grab touch-none select-none rounded-2xl border border-[#E2E8F0] bg-white shadow-sm transition-transform active:cursor-grabbing"
-                >
-                    <div className="flex h-44 items-center justify-center rounded-t-2xl bg-slate-100">
-                        <ImageIcon className="h-12 w-12 text-slate-300" aria-hidden="true" />
-                    </div>
-                    <div className="flex flex-col gap-3 p-5">
-                        <div>
-                            <h2 className="text-lg font-bold text-[#1A2634]">{ristoranteCorrente.nome}</h2>
-                            <p className="text-sm text-slate-500">
-                                {ristoranteCorrente.distanzaKm.toString().replace('.', ',')} km ·{' '}
-                                {ristoranteCorrente.prezzo} · Fonte: {ristoranteCorrente.fonte}
-                            </p>
-                        </div>
-
-                        <div className="flex flex-wrap gap-2">
-                            {ristoranteCorrente.tags.map((tag) => (
-                                <span
-                                    key={tag}
-                                    className="rounded-full bg-[#E6F4EF] px-3 py-1 text-xs font-medium text-[#1E6F50]"
-                                >
-                                    {tag}
-                                </span>
-                            ))}
-                        </div>
-
-                        {ristoranteCorrente.sintesiIA ? (
-                            <div className="rounded-lg border border-[#DDD6FE] bg-[#F3F0FF] p-3">
-                                <p className="text-xs font-semibold text-[#6C5CE7]">✨ Sintesi IA</p>
-                                <p className="mt-1 text-sm text-[#1A2634]">{ristoranteCorrente.sintesiIA.testo}</p>
-                                <p className="mt-1 text-xs text-slate-500">{ristoranteCorrente.sintesiIA.fonte}</p>
-                            </div>
-                        ) : (
-                            <div className="flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-slate-50 p-3">
-                                <Info className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-                                <p className="text-sm text-slate-500">
-                                    Sintesi IA non disponibile per questo locale.
+                <div key={ristoranteCorrente.id} className="relative w-full max-w-sm animate-pop">
+                    {indice + 1 < totale && (
+                        <div
+                            className="absolute inset-x-4 -bottom-3 top-3 rounded-3xl border border-line bg-surface/80 shadow-sm"
+                            aria-hidden="true"
+                        />
+                    )}
+                    <div
+                        role="group"
+                        aria-label={`${ristoranteCorrente.nome}: trascina a destra per votare, a sinistra per scartare`}
+                        onPointerDown={handlePointerDown}
+                        onPointerMove={handlePointerMove}
+                        onPointerUp={handlePointerUp}
+                        onPointerCancel={handlePointerUp}
+                        onPointerLeave={handlePointerUp}
+                        style={{
+                            transform: `translateX(${trascinamento}px) rotate(${trascinamento / 20}deg)`,
+                            touchAction: 'pan-y',
+                        }}
+                        className={`relative w-full cursor-grab touch-none select-none overflow-hidden rounded-3xl border border-line bg-surface shadow-xl shadow-slate-900/10 active:cursor-grabbing dark:shadow-black/50 ${
+                            inTrascinamento ? '' : 'transition-transform duration-300'
+                        }`}
+                    >
+                        <RestaurantCover seed={ristoranteCorrente.id} className="h-48">
+                            <span className="absolute left-4 top-4 rounded-full bg-surface/90 px-2.5 py-1 text-xs font-bold tracking-wider text-ink ring-1 ring-line shadow-sm backdrop-blur">
+                                {ristoranteCorrente.prezzo}
+                            </span>
+                            <span
+                                className="absolute left-4 top-14 -rotate-12 rounded-lg border-[3px] border-brand-fg bg-surface/95 px-3 py-1 text-lg font-extrabold uppercase tracking-wider text-brand-fg"
+                                style={{ opacity: intensitaLike }}
+                                aria-hidden="true"
+                            >
+                                Like
+                            </span>
+                            <span
+                                className="absolute right-4 top-14 rotate-12 rounded-lg border-[3px] border-danger bg-surface/95 px-3 py-1 text-lg font-extrabold uppercase tracking-wider text-danger"
+                                style={{ opacity: intensitaDislike }}
+                                aria-hidden="true"
+                            >
+                                Nope
+                            </span>
+                        </RestaurantCover>
+                        <div className="flex flex-col gap-3 p-5">
+                            <div>
+                                <h2 className="text-xl font-bold tracking-tight text-ink">{ristoranteCorrente.nome}</h2>
+                                <p className="mt-0.5 flex items-center gap-1 text-sm text-muted">
+                                    <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                                    {ristoranteCorrente.distanzaKm.toString().replace('.', ',')} km ·{' '}
+                                    {ristoranteCorrente.prezzo} · Fonte: {ristoranteCorrente.fonte}
                                 </p>
                             </div>
-                        )}
+
+                            <div className="flex flex-wrap gap-2">
+                                {ristoranteCorrente.tags.map((tag) => (
+                                    <span key={tag} className="tag">
+                                        {tag}
+                                    </span>
+                                ))}
+                            </div>
+
+                            {ristoranteCorrente.sintesiIA ? (
+                                <div className="rounded-2xl border border-ai-border bg-gradient-to-br from-ai-soft to-surface p-3.5">
+                                    <p className="flex items-center gap-1.5 text-xs font-semibold text-ai-fg">
+                                        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                                        Sintesi IA
+                                    </p>
+                                    <p className="mt-1.5 text-sm leading-relaxed text-ink">
+                                        {ristoranteCorrente.sintesiIA.testo}
+                                    </p>
+                                    <p className="mt-1 text-xs text-muted">{ristoranteCorrente.sintesiIA.fonte}</p>
+                                </div>
+                            ) : (
+                                <div className="flex items-center gap-2 rounded-2xl border border-line bg-canvas p-3.5">
+                                    <Info className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                                    <p className="text-sm text-muted">
+                                        Sintesi IA non disponibile per questo locale.
+                                    </p>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
             </main>
 
-            <footer className="flex items-center justify-center gap-8 px-6 pb-10 pt-2">
+            <footer className="flex items-center justify-center gap-10 px-6 pb-16 pt-2">
                 <button
                     type="button"
                     aria-label="Dislike, scarta questo locale"
                     onClick={() => registraVoto('dislike')}
-                    className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-red-200 bg-white text-red-500 shadow-sm transition-colors hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400"
+                    className="flex h-16 w-16 items-center justify-center rounded-full bg-surface text-danger shadow-lg shadow-red-500/15 ring-1 ring-danger/25 transition-all hover:-translate-y-0.5 hover:bg-danger/10 active:scale-90 focus-ring [--ring:var(--color-danger)] dark:shadow-black/40"
                 >
-                    <X className="h-7 w-7" aria-hidden="true" />
+                    <X className="h-7 w-7" strokeWidth={2.5} aria-hidden="true" />
                 </button>
                 <button
                     type="button"
                     aria-label="Like, vota questo locale"
                     onClick={() => registraVoto('like')}
-                    className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#1E6F50]/30 bg-white text-[#1E6F50] shadow-sm transition-colors hover:bg-[#E6F4EF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E6F50]"
+                    className="flex h-20 w-20 items-center justify-center rounded-full bg-brand text-white shadow-xl shadow-brand/30 transition-all hover:-translate-y-0.5 hover:bg-brand-dark active:scale-90 focus-ring"
                 >
-                    <Heart className="h-7 w-7" aria-hidden="true" />
+                    <Heart className="h-8 w-8 fill-current" aria-hidden="true" />
                 </button>
             </footer>
         </div>

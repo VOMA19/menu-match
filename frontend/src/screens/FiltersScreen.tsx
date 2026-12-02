@@ -1,4 +1,6 @@
-import { ChevronRight, MapPin, Sparkles } from 'lucide-react'
+import { ChevronRight, Link2, MapPin, Sparkles } from 'lucide-react'
+import { useState } from 'react'
+import { ScreenHeader } from '../components/ScreenHeader'
 import type { Atmosfera, Dieta, FiltriSerata, PriceRange, ScreenId } from '../types/menuMatch'
 
 interface FiltersScreenProps {
@@ -13,36 +15,65 @@ const DIETE: Dieta[] = ['Nessuna', 'Vegetariano', 'Vegano', 'Senza glutine']
 
 /** MU-Fig.2 — Filtri Serata */
 export function FiltersScreen({ filtri, onChangeFiltri, onNavigate }: FiltersScreenProps) {
-    return (
-        <div className="flex min-h-full flex-col bg-[#F8FAFC]">
-            <header className="bg-[#1A2634] px-6 py-6">
-                <h1 className="text-xl font-bold text-white">Filtri Serata</h1>
-            </header>
+    const [zonaMancante, setZonaMancante] = useState(false)
 
-            <main className="flex flex-1 flex-col gap-5 px-6 py-6">
+    const handleGeneraLink = () => {
+        if (!filtri.zonaLabel.trim()) {
+            setZonaMancante(true)
+            return
+        }
+        onNavigate('lobby')
+    }
+    return (
+        <div className="flex min-h-full flex-col bg-canvas">
+            <ScreenHeader
+                title="Filtri Serata"
+                subtitle="Scegli cosa cercate stasera"
+                onBack={() => onNavigate('home')}
+                backLabel="Torna alla home"
+            />
+
+            <main className="flex flex-1 animate-fade-up flex-col gap-4 px-6 py-6">
                 <button
                     type="button"
                     aria-label="Descrivi la serata a parole con l'intelligenza artificiale"
                     onClick={() => onNavigate('aiMood')}
-                    className="flex w-full items-center justify-between rounded-xl border border-[#DDD6FE] bg-[#F3F0FF] px-4 py-3 text-left text-sm font-medium text-[#6C5CE7] transition-colors hover:bg-[#EAE4FD] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6C5CE7]"
+                    className="group flex w-full items-center justify-between rounded-2xl border border-ai-border bg-gradient-to-r from-ai-soft to-surface px-4 py-3.5 text-left text-sm font-semibold text-ai-fg shadow-sm transition-all hover:shadow-md hover:shadow-ai/10 active:scale-[0.99] focus-ring [--ring:var(--color-ai)]"
                 >
-                    <span className="flex items-center gap-2">
-                        <Sparkles className="h-4 w-4" aria-hidden="true" />
-                        Descrivi la serata a parole
+                    <span className="flex items-center gap-3">
+                        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-ai text-white shadow-sm shadow-ai/30">
+                            <Sparkles className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                        <span>
+                            Descrivi la serata a parole
+                            <span className="block text-xs font-normal text-ai-fg/70">L'IA compila i filtri per te</span>
+                        </span>
                     </span>
-                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                    <ChevronRight
+                        className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+                        aria-hidden="true"
+                    />
                 </button>
 
-                <fieldset className="rounded-xl border border-[#E2E8F0] bg-white p-4">
-                    <legend className="px-1 text-sm font-semibold text-[#1A2634]">Zona</legend>
-                    <div className="mt-2 flex items-center gap-2 rounded-lg border border-[#E2E8F0] px-3 py-3">
-                        <MapPin className="h-4 w-4 shrink-0 text-[#1A2634]" aria-hidden="true" />
+                <fieldset className="card p-4">
+                    <legend className="section-title float-left mb-3 w-full">Zona</legend>
+                    <div
+                        className={`clear-both flex items-center gap-2 rounded-xl border bg-canvas px-3 py-2.5 transition-colors focus-within:border-brand-fg focus-within:bg-surface dark:bg-raised ${
+                            zonaMancante ? 'border-danger' : 'border-line'
+                        }`}
+                    >
+                        <MapPin className="h-4 w-4 shrink-0 text-brand-fg" aria-hidden="true" />
                         <input
                             type="text"
                             aria-label="Posizione"
+                            aria-invalid={zonaMancante ? true : undefined}
+                            aria-describedby={zonaMancante ? 'zona-errore' : undefined}
                             value={filtri.zonaLabel}
-                            onChange={(event) => onChangeFiltri({ ...filtri, zonaLabel: event.target.value })}
-                            className="w-full text-sm text-[#1A2634] outline-none"
+                            onChange={(event) => {
+                                onChangeFiltri({ ...filtri, zonaLabel: event.target.value, zonaDaVerificare: false })
+                                setZonaMancante(false)
+                            }}
+                            className="w-full bg-transparent text-sm text-ink outline-none placeholder:text-muted"
                             placeholder="Posizione"
                         />
                         <label htmlFor="raggio" className="sr-only">
@@ -54,7 +85,7 @@ export function FiltersScreen({ filtri, onChangeFiltri, onNavigate }: FiltersScr
                             onChange={(event) =>
                                 onChangeFiltri({ ...filtri, raggioKm: Number(event.target.value) })
                             }
-                            className="shrink-0 rounded-md border border-[#E2E8F0] bg-white px-2 py-1 text-sm text-[#1A2634] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E6F50]"
+                            className="shrink-0 rounded-lg border border-line bg-surface px-2 py-1 text-sm font-medium text-ink focus-ring"
                         >
                             {[1, 2, 3, 5, 10].map((km) => (
                                 <option key={km} value={km}>
@@ -63,19 +94,20 @@ export function FiltersScreen({ filtri, onChangeFiltri, onNavigate }: FiltersScr
                             ))}
                         </select>
                     </div>
-                    <p className="mt-2 text-xs text-slate-500">
+                    {zonaMancante && (
+                        <p id="zona-errore" role="alert" className="field-error">
+                            Indica una zona per cercare i locali vicini.
+                        </p>
+                    )}
+                    <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
                         {filtri.zonaLabel} / Raggio · {filtri.raggioKm} km
-                        {filtri.zonaDaVerificare && (
-                            <span className="ml-2 rounded border border-[#FDE68A] bg-[#FEF3C7] px-1.5 py-0.5 text-[#D97706]">
-                                da verificare
-                            </span>
-                        )}
+                        {filtri.zonaDaVerificare && <span className="tag-warn px-2 py-0.5">da verificare</span>}
                     </p>
                 </fieldset>
 
-                <fieldset className="rounded-xl border border-[#E2E8F0] bg-white p-4">
-                    <legend className="px-1 text-sm font-semibold text-[#1A2634]">Prezzo</legend>
-                    <div className="mt-2 flex gap-2" role="radiogroup" aria-label="Fascia di prezzo">
+                <fieldset className="card p-4">
+                    <legend className="section-title float-left mb-3 w-full">Prezzo</legend>
+                    <div className="clear-both flex gap-2" role="radiogroup" aria-label="Fascia di prezzo">
                         {PREZZI.map((prezzo) => (
                             <button
                                 key={prezzo}
@@ -83,11 +115,7 @@ export function FiltersScreen({ filtri, onChangeFiltri, onNavigate }: FiltersScr
                                 role="radio"
                                 aria-checked={filtri.prezzo === prezzo}
                                 onClick={() => onChangeFiltri({ ...filtri, prezzo })}
-                                className={`flex-1 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E6F50] ${
-                                    filtri.prezzo === prezzo
-                                        ? 'border-[#1E6F50] bg-[#E6F4EF] text-[#1E6F50]'
-                                        : 'border-[#E2E8F0] text-[#1A2634] hover:bg-slate-50'
-                                }`}
+                                className="option flex-1 font-semibold tracking-wider"
                             >
                                 {prezzo}
                             </button>
@@ -95,9 +123,9 @@ export function FiltersScreen({ filtri, onChangeFiltri, onNavigate }: FiltersScr
                     </div>
                 </fieldset>
 
-                <fieldset className="rounded-xl border border-[#E2E8F0] bg-white p-4">
-                    <legend className="px-1 text-sm font-semibold text-[#1A2634]">Atmosfera</legend>
-                    <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Atmosfera">
+                <fieldset className="card p-4">
+                    <legend className="section-title float-left mb-3 w-full">Atmosfera</legend>
+                    <div className="clear-both grid grid-cols-2 gap-2" role="radiogroup" aria-label="Atmosfera">
                         {ATMOSFERE.map((atmosfera) => (
                             <button
                                 key={atmosfera}
@@ -105,11 +133,7 @@ export function FiltersScreen({ filtri, onChangeFiltri, onNavigate }: FiltersScr
                                 role="radio"
                                 aria-checked={filtri.atmosfera === atmosfera}
                                 onClick={() => onChangeFiltri({ ...filtri, atmosfera })}
-                                className={`rounded-lg border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E6F50] ${
-                                    filtri.atmosfera === atmosfera
-                                        ? 'border-[#1E6F50] bg-[#E6F4EF] text-[#1E6F50]'
-                                        : 'border-[#E2E8F0] text-[#1A2634] hover:bg-slate-50'
-                                }`}
+                                className="option"
                             >
                                 {atmosfera}
                             </button>
@@ -117,9 +141,9 @@ export function FiltersScreen({ filtri, onChangeFiltri, onNavigate }: FiltersScr
                     </div>
                 </fieldset>
 
-                <fieldset className="rounded-xl border border-[#E2E8F0] bg-white p-4">
-                    <legend className="px-1 text-sm font-semibold text-[#1A2634]">Dieta</legend>
-                    <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Dieta">
+                <fieldset className="card p-4">
+                    <legend className="section-title float-left mb-3 w-full">Dieta</legend>
+                    <div className="clear-both grid grid-cols-2 gap-2" role="radiogroup" aria-label="Dieta">
                         {DIETE.map((dieta) => (
                             <button
                                 key={dieta}
@@ -127,11 +151,7 @@ export function FiltersScreen({ filtri, onChangeFiltri, onNavigate }: FiltersScr
                                 role="radio"
                                 aria-checked={filtri.dieta === dieta}
                                 onClick={() => onChangeFiltri({ ...filtri, dieta })}
-                                className={`rounded-lg border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E6F50] ${
-                                    filtri.dieta === dieta
-                                        ? 'border-[#1E6F50] bg-[#E6F4EF] text-[#1E6F50]'
-                                        : 'border-[#E2E8F0] text-[#1A2634] hover:bg-slate-50'
-                                }`}
+                                className="option"
                             >
                                 {dieta}
                             </button>
@@ -140,13 +160,14 @@ export function FiltersScreen({ filtri, onChangeFiltri, onNavigate }: FiltersScr
                 </fieldset>
             </main>
 
-            <footer className="px-6 pb-8 pt-2">
+            <footer className="footer-bar">
                 <button
                     type="button"
                     aria-label="Genera il link della serata e vai alla lobby"
-                    onClick={() => onNavigate('lobby')}
-                    className="w-full rounded-xl bg-[#1E6F50] px-4 py-4 text-base font-semibold text-white shadow-sm transition-colors hover:bg-[#16563D] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E6F50]"
+                    onClick={handleGeneraLink}
+                    className="btn-primary"
                 >
+                    <Link2 className="h-5 w-5" aria-hidden="true" />
                     Genera Link
                 </button>
             </footer>
