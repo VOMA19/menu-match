@@ -66,6 +66,9 @@ export interface TagCommunity {
     pubblico: boolean
 }
 
+/** Voti espressi dall'utente corrente durante lo swipe, per id ristorante. */
+export type VotiUtente = Record<string, 'like' | 'dislike'>
+
 export interface VotoRistorante {
     ristoranteId: string
     consensi: number

@@ -1,1 +1,205 @@
+@import "@fontsource-variable/inter";
 @import "tailwindcss";
+
+/* Dark mode guidata dalla classe .dark su <html> (impostata da ThemeProvider). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design token di Menu Match (palette del Deliverable D1, Sezione 6).
+ * I token semantici (canvas, surface, ink, muted, *-fg…) cambiano valore in dark mode,
+ * così le utility Tailwind (bg-surface, text-ink, border-line…) si adattano da sole.
+ * Regola: i colori "pieni" (bg-brand, bg-ai) restano fissi e portano testo bianco;
+ * per testo/bordi/barre su superficie si usano le varianti *-fg, tarate per WCAG AA.
+ */
+@theme {
+    --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+    /* Superfici */
+    --color-canvas: #F8FAFC;
+    --color-surface: #FFFFFF;
+    --color-raised: #F1F5F9;
+    --color-header: #1A2634;
+    --color-line: #E2E8F0;
+    --color-line-strong: #CBD5E1;
+
+    /* Testo */
+    --color-ink: #1A2634;
+    --color-muted: #4B5869;
+
+    /* Brand (verde D1) */
+    --color-brand: #1E6F50;
+    --color-brand-dark: #16563D;
+    --color-brand-fg: #1E6F50;
+    --color-brand-soft: #E6F4EF;
+
+    --color-accent: #F97316;
+
+    /* IA (viola D1) */
+    --color-ai: #6C5CE7;
+    --color-ai-dark: #5A4BD1;
+    --color-ai-fg: #5443D1;
+    --color-ai-soft: #F3F0FF;
+    --color-ai-border: #DDD6FE;
+
+    /* Avvisi (ambra D1) */
+    --color-warn: #A84E08;
+    --color-warn-ink: #7C4A03;
+    --color-warn-soft: #FEF3C7;
+    --color-warn-border: #FDE68A;
+
+    --color-danger: #C81E1E;
+
+    --animate-fade-up: fade-up 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+    --animate-pop: pop 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+    @keyframes fade-up {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+
+    @keyframes pop {
+        from {
+            opacity: 0;
+            transform: scale(0.92);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+}
+
+/* Anello di focus accessibile e coerente; il colore si cambia con --ring. */
+@utility focus-ring {
+    &:focus-visible {
+        outline: 2px solid var(--ring, var(--color-brand-fg));
+        outline-offset: 2px;
+    }
+}
+
+@layer base {
+    /* Superfici scure stratificate: canvas < surface < raised (mai nero puro). */
+    .dark {
+        color-scheme: dark;
+
+        --color-canvas: #0B0F19;
+        --color-surface: #131A2A;
+        --color-raised: #1C2538;
+        --color-header: #111827;
+        --color-line: rgb(255 255 255 / 0.1);
+        --color-line-strong: rgb(255 255 255 / 0.2);
+
+        --color-ink: #E8EDF5;
+        --color-muted: #A3AEC2;
+
+        --color-brand-dark: #185C42;
+        --color-brand-fg: #4ADE9F;
+        --color-brand-soft: rgb(74 222 159 / 0.12);
+
+        --color-ai-fg: #B7ADFF;
+        --color-ai-soft: rgb(108 92 231 / 0.16);
+        --color-ai-border: rgb(183 173 255 / 0.28);
+
+        --color-warn: #FBBF24;
+        --color-warn-ink: #FCD989;
+        --color-warn-soft: rgb(251 191 36 / 0.12);
+        --color-warn-border: rgb(251 191 36 / 0.3);
+
+        --color-danger: #F87171;
+    }
+
+    html {
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+        @apply bg-slate-200 font-sans text-ink dark:bg-[#05070D];
+    }
+
+    ::selection {
+        @apply bg-brand-soft text-brand-fg;
+    }
+}
+
+@layer components {
+    /* Header scuro con riflesso caldo, comune a tutte le schermate. */
+    .app-header {
+        @apply relative overflow-hidden rounded-b-[2rem] bg-header px-6 pb-7 pt-8 text-white shadow-lg shadow-slate-900/20 dark:border-b dark:border-white/10 dark:shadow-black/40;
+        background-image:
+            radial-gradient(120% 90% at 100% 0%, rgb(249 115 22 / 0.22), transparent 55%),
+            radial-gradient(90% 80% at 0% 100%, rgb(30 111 80 / 0.35), transparent 60%);
+    }
+
+    .card {
+        @apply rounded-2xl border border-line bg-surface shadow-sm shadow-slate-900/[0.04] dark:shadow-black/30;
+    }
+
+    .section-title {
+        @apply text-xs font-semibold uppercase tracking-wider text-muted;
+    }
+
+    .field {
+        @apply w-full rounded-xl border border-line bg-surface px-3.5 py-3 text-sm text-ink placeholder:text-muted/80 transition-colors hover:border-line-strong focus-ring dark:bg-raised;
+    }
+
+    .field[aria-invalid="true"] {
+        @apply border-danger;
+    }
+
+    .field-error {
+        @apply mt-1.5 text-xs font-medium text-danger;
+    }
+
+    .btn-primary {
+        @apply flex w-full items-center justify-center gap-2 rounded-2xl bg-brand px-4 py-4 text-base font-semibold text-white shadow-lg shadow-brand/25 transition-all hover:bg-brand-dark hover:shadow-brand/35 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 focus-ring dark:shadow-black/40 dark:ring-1 dark:ring-white/10;
+    }
+
+    .btn-secondary {
+        @apply flex items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink shadow-sm transition-all hover:border-line-strong hover:bg-raised active:scale-[0.98] focus-ring;
+    }
+
+    .btn-ai {
+        @apply flex w-full items-center justify-center gap-2 rounded-2xl bg-ai px-4 py-3.5 text-sm font-semibold text-white shadow-lg shadow-ai/25 transition-all hover:bg-ai-dark active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 focus-ring dark:shadow-black/40 dark:ring-1 dark:ring-white/10;
+        --ring: var(--color-ai-fg);
+    }
+
+    /* Opzione selezionabile (radio/toggle) con stato in aria-checked / aria-pressed. */
+    .option {
+        @apply rounded-xl border border-line bg-surface px-3 py-2.5 text-sm font-medium text-ink transition-all hover:border-line-strong hover:bg-raised active:scale-[0.97] focus-ring dark:bg-raised;
+    }
+
+    .option[aria-checked="true"],
+    .option[aria-pressed="true"] {
+        @apply border-brand-fg bg-brand-soft font-semibold text-brand-fg shadow-sm shadow-brand/10;
+    }
+
+    .tag {
+        @apply inline-flex items-center rounded-full bg-brand-soft px-3 py-1 text-xs font-medium text-brand-fg dark:ring-1 dark:ring-brand-fg/20;
+    }
+
+    .tag-warn {
+        @apply inline-flex items-center rounded-full border border-warn-border bg-warn-soft px-3 py-1 text-xs font-medium text-warn;
+    }
+
+    .footer-bar {
+        @apply sticky bottom-0 bg-gradient-to-t from-canvas via-canvas to-canvas/0 px-6 pb-16 pt-6;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
