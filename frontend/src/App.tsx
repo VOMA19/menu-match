@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useState } from 'react'
+import type { CSSProperties } from 'react'
 import {
     CODICE_INVITO_DEMO,
     FILTRI_DEFAULT,
@@ -39,13 +40,28 @@ const SCREENS: { id: ScreenId; label: string }[] = [
     { id: 'joinEvening', label: 'MU-Fig.10 · Ingresso Serata' },
 ]
 
+/**
+ * Altezza della barra chiusa del Demo Switcher: py-2 (2 × 0.5rem) + riga text-xs (1rem) + bordo superiore.
+ * Le schermate la leggono da --switcher-h per non finire sotto la barra.
+ */
+const ALTEZZA_DEMO_SWITCHER = 'calc(2rem + 1px)'
+
 interface MenuMatchAppProps {
     /** Dataset iniziale dei locali (iniettabile nei test per simulare liste vuote). */
     ristorantiIniziali?: Ristorante[]
     schermataIniziale?: ScreenId
+    /** Stato di accesso iniziale: gli ospiti non possono aggiungere tag community. */
+    utenteRegistratoIniziale?: boolean
+    /** Mostra la barra di navigazione rapida per la revisione (non fa parte del design finale). */
+    demoSwitcher?: boolean
 }
 
-function MenuMatchApp({ ristorantiIniziali = RISTORANTI_MOCK, schermataIniziale = 'home' }: MenuMatchAppProps) {
+function MenuMatchApp({
+    ristorantiIniziali = RISTORANTI_MOCK,
+    schermataIniziale = 'home',
+    utenteRegistratoIniziale = false,
+    demoSwitcher = true,
+}: MenuMatchAppProps) {
     const [screen, setScreen] = useState<ScreenId>(schermataIniziale)
     const [filtri, setFiltri] = useState<FiltriSerata>(FILTRI_DEFAULT)
     const [partecipanti, setPartecipanti] = useState<Partecipante[]>(PARTECIPANTI_INIZIALI)
@@ -56,6 +72,7 @@ function MenuMatchApp({ ristorantiIniziali = RISTORANTI_MOCK, schermataIniziale 
     /** Tag community già segnalati dall'utente corrente, per locale (un contributo per tag). */
     const [mieiTag, setMieiTag] = useState<Record<string, string[]>>({})
     const [switcherAperto, setSwitcherAperto] = useState(false)
+    const [utenteRegistrato, setUtenteRegistrato] = useState(utenteRegistratoIniziale)
 
     const ristoranteSelezionato = ristoranti.find((ristorante) => ristorante.id === idSelezionato) ?? ristoranti[0]
 
@@ -102,7 +119,7 @@ function MenuMatchApp({ ristorantiIniziali = RISTORANTI_MOCK, schermataIniziale 
             case 'aiMood':
                 return <AiMoodScreen filtri={filtri} onChangeFiltri={setFiltri} onNavigate={cambiaScreen} />
             case 'auth':
-                return <AuthScreen onNavigate={cambiaScreen} />
+                return <AuthScreen onAccesso={() => setUtenteRegistrato(true)} onNavigate={cambiaScreen} />
             case 'joinEvening':
                 return (
                     <JoinEveningScreen
@@ -138,6 +155,7 @@ function MenuMatchApp({ ristorantiIniziali = RISTORANTI_MOCK, schermataIniziale 
                     <RestaurantDetailScreen
                         ristorante={ristoranteSelezionato}
                         mieiTag={ristoranteSelezionato ? (mieiTag[ristoranteSelezionato.id] ?? []) : []}
+                        utenteRegistrato={utenteRegistrato}
                         onAggiungiTag={handleAggiungiTag}
                         onNavigate={cambiaScreen}
                     />
@@ -148,58 +166,63 @@ function MenuMatchApp({ ristorantiIniziali = RISTORANTI_MOCK, schermataIniziale 
     }
 
     return (
-        <div className="min-h-screen bg-slate-200 dark:bg-[#05070D] bg-[radial-gradient(60rem_40rem_at_50%_-10%,rgb(30_111_80/0.12),transparent),radial-gradient(40rem_30rem_at_100%_100%,rgb(249_115_22/0.10),transparent)] sm:py-6">
-            <div className="mx-auto flex min-h-screen w-full max-w-md flex-col overflow-clip bg-canvas shadow-2xl shadow-slate-900/15 dark:shadow-black/60 sm:min-h-[calc(100vh-3rem)] sm:rounded-[2.5rem] sm:ring-1 sm:ring-slate-900/5 dark:sm:ring-white/10">
+        <div
+            className="app-backdrop min-h-dvh sm:py-6"
+            style={demoSwitcher ? ({ '--switcher-h': ALTEZZA_DEMO_SWITCHER } as CSSProperties) : undefined}
+        >
+            <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col overflow-clip bg-canvas shadow-2xl shadow-slate-900/15 dark:shadow-black/60 sm:min-h-[calc(100dvh-3rem)] sm:rounded-[2.5rem] sm:ring-1 sm:ring-slate-900/5 dark:sm:ring-white/10">
                 <div className="flex flex-1 flex-col [&>*]:flex-1">{renderScreen()}</div>
             </div>
 
             {/* Demo Switcher: barra di navigazione rapida per la revisione (non fa parte del design UI finale). */}
-            <div className="fixed inset-x-0 bottom-0 z-50 flex justify-center">
-                <div className="w-full max-w-md rounded-t-2xl border border-b-0 border-line bg-surface/90 shadow-[0_-8px_30px_rgb(15_23_42/0.08)] backdrop-blur-md">
-                    <button
-                        type="button"
-                        aria-expanded={switcherAperto}
-                        aria-controls="demo-switcher-panel"
-                        aria-label="Apri o chiudi il menu di navigazione rapida tra le schermate"
-                        onClick={() => setSwitcherAperto((precedente) => !precedente)}
-                        className="flex w-full items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-muted focus-ring"
-                    >
-                        <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
-                        Demo Switcher · {screen}
-                        {switcherAperto ? (
-                            <ChevronDown className="h-3 w-3" aria-hidden="true" />
-                        ) : (
-                            <ChevronUp className="h-3 w-3" aria-hidden="true" />
-                        )}
-                    </button>
-                    {switcherAperto && (
-                        <nav
-                            id="demo-switcher-panel"
-                            aria-label="Navigazione rapida tra le schermate di Menu Match"
-                            className="grid animate-fade-up grid-cols-1 gap-1 border-t border-line p-2"
+            {demoSwitcher && (
+                <div className="fixed inset-x-0 bottom-0 z-50 flex justify-center">
+                    <div className="w-full max-w-md rounded-t-2xl border border-b-0 border-line bg-surface/90 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_30px_rgb(15_23_42/0.08)] backdrop-blur-md">
+                        <button
+                            type="button"
+                            aria-expanded={switcherAperto}
+                            aria-controls="demo-switcher-panel"
+                            aria-label="Apri o chiudi il menu di navigazione rapida tra le schermate"
+                            onClick={() => setSwitcherAperto((precedente) => !precedente)}
+                            className="flex w-full items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-muted focus-ring"
                         >
-                            {SCREENS.map((item) => (
-                                <button
-                                    key={item.id}
-                                    type="button"
-                                    onClick={() => {
-                                        cambiaScreen(item.id)
-                                        setSwitcherAperto(false)
-                                    }}
-                                    aria-current={screen === item.id ? 'page' : undefined}
-                                    className={`rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors focus-ring ${
-                                        screen === item.id
-                                            ? 'bg-brand-soft text-brand-fg'
-                                            : 'text-muted hover:bg-raised'
-                                    }`}
-                                >
-                                    {item.label}
-                                </button>
-                            ))}
-                        </nav>
-                    )}
+                            <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+                            Demo Switcher · {screen}
+                            {switcherAperto ? (
+                                <ChevronDown className="h-3 w-3" aria-hidden="true" />
+                            ) : (
+                                <ChevronUp className="h-3 w-3" aria-hidden="true" />
+                            )}
+                        </button>
+                        {switcherAperto && (
+                            <nav
+                                id="demo-switcher-panel"
+                                aria-label="Navigazione rapida tra le schermate di Menu Match"
+                                className="grid animate-fade-up grid-cols-1 gap-1 border-t border-line p-2"
+                            >
+                                {SCREENS.map((item) => (
+                                    <button
+                                        key={item.id}
+                                        type="button"
+                                        onClick={() => {
+                                            cambiaScreen(item.id)
+                                            setSwitcherAperto(false)
+                                        }}
+                                        aria-current={screen === item.id ? 'page' : undefined}
+                                        className={`rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors focus-ring ${
+                                            screen === item.id
+                                                ? 'bg-brand-soft text-brand-fg'
+                                                : 'text-muted hover:bg-raised'
+                                        }`}
+                                    >
+                                        {item.label}
+                                    </button>
+                                ))}
+                            </nav>
+                        )}
+                    </div>
                 </div>
-            </div>
+            )}
         </div>
     )
 }

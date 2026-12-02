@@ -30,22 +30,24 @@ describe('Flusso principale del creatore', () => {
         await user.click(screen.getByRole('button', { name: 'Crea una nuova serata' }))
         expect(titolo('Filtri Serata')).toBeInTheDocument()
 
-        // Imposta i filtri
+        // Imposta i filtri (la zona parte vuota)
+        await user.type(screen.getByLabelText('Posizione'), 'Trento centro')
         await user.click(screen.getByRole('radio', { name: '$$$' }))
-        expect(screen.getByRole('radio', { name: '$$$' })).toHaveAttribute('aria-checked', 'true')
+        expect(screen.getByRole('radio', { name: '$$$' })).toBeChecked()
         await user.click(screen.getByRole('radio', { name: 'Romantico' }))
-        expect(screen.getByRole('radio', { name: 'Romantico' })).toHaveAttribute('aria-checked', 'true')
+        expect(screen.getByRole('radio', { name: 'Romantico' })).toBeChecked()
         await user.selectOptions(screen.getByLabelText('Raggio in chilometri'), '5')
-        expect(screen.getByText(/Raggio · 5 km/)).toBeInTheDocument()
+        expect(screen.getByText('Trento centro · raggio 5 km')).toBeInTheDocument()
 
         // Filtri → Lobby
         await user.click(screen.getByRole('button', { name: /Genera il link della serata/ }))
         expect(titolo('Lobby Realtime')).toBeInTheDocument()
         expect(screen.getByText(`Partecipanti (${PARTECIPANTI_INIZIALI.length})`)).toBeInTheDocument()
 
-        // Un partecipante in attesa diventa pronto
-        await user.click(screen.getByRole('button', { name: /Luca: In attesa/ }))
-        expect(screen.getByRole('button', { name: 'Luca: Pronto' })).toBeInTheDocument()
+        // Un partecipante in attesa diventa pronto (e la sua riga smette di essere interattiva)
+        await user.click(screen.getByRole('button', { name: 'Luca: In attesa, segna come pronto' }))
+        expect(screen.queryByRole('button', { name: /Luca/ })).not.toBeInTheDocument()
+        expect(within(screen.getByRole('list')).getByText('Luca').closest('li')).toHaveTextContent('Pronto')
         expect(screen.getByText(`${PARTECIPANTI_INIZIALI.length}/${PARTECIPANTI_INIZIALI.length} pronti`)).toBeInTheDocument()
 
         // Lobby → Votazione
@@ -72,7 +74,7 @@ describe('Flusso principale del creatore', () => {
 
         // Pulsanti per i restanti locali
         for (let i = 4; i <= totale; i++) {
-            await user.click(screen.getByRole('button', { name: 'Like, vota questo locale' }))
+            await user.click(screen.getByRole('button', { name: 'Mi piace, vota questo locale' }))
         }
 
         // Risultati
@@ -93,18 +95,19 @@ describe('Flusso principale del creatore', () => {
         await user.click(screen.getByRole('button', { name: 'Torna ai risultati finali' }))
         expect(titolo('Risultati Finali')).toBeInTheDocument()
 
-        // "Apri Mappa" porta al dettaglio del vincitore
-        await user.click(screen.getByRole('button', { name: 'Apri la mappa del ristorante vincitore' }))
+        // "Vedi il vincitore" porta al dettaglio del primo classificato
+        await user.click(screen.getByRole('button', { name: /Vedi il vincitore/ }))
         expect(screen.getByRole('heading', { level: 2, name: RISTORANTI_MOCK[0].nome })).toBeInTheDocument()
     })
 
     it('aggiunge un tag community, ne aggiorna il conteggio e impedisce i duplicati', async () => {
         const user = userEvent.setup()
-        render(<App schermataIniziale="restaurantDetail" />)
+        render(<App schermataIniziale="restaurantDetail" utenteRegistratoIniziale />)
 
         const tagRegion = screen.getByRole('region', { name: 'Tag Community' })
-        // "Economico" ha 2 segnalazioni su 3: non ancora pubblico
-        expect(within(tagRegion).getByLabelText(', 2 su 3 segnalazioni')).toBeInTheDocument()
+        // "Economico" ha 2 segnalazioni su 3: non ancora pubblico, con contatore esplicito
+        expect(within(tagRegion).getByText('2/3')).toBeInTheDocument()
+        expect(within(tagRegion).getByText(/2 su 3 segnalazioni/)).toBeInTheDocument()
 
         await user.click(screen.getByRole('button', { name: 'Aggiungi un tag community' }))
         await user.click(screen.getByRole('button', { name: 'Aggiungi il tag Economico' }))
@@ -112,7 +115,7 @@ describe('Flusso principale del creatore', () => {
         // Il terzo contributo rende il tag pubblico (nessun indicatore "in attesa") e non crea duplicati
         const elenco = within(tagRegion).getByRole('list', { name: 'Tag segnalati dalla community' })
         expect(within(elenco).getAllByRole('listitem')).toHaveLength(1)
-        expect(within(tagRegion).queryByLabelText(/su 3 segnalazioni/)).not.toBeInTheDocument()
+        expect(within(tagRegion).queryByText(/su 3 segnalazioni/)).not.toBeInTheDocument()
         expect(screen.getByRole('status')).toHaveTextContent('Tag "Economico" aggiunto')
 
         // Un nuovo tag viene creato con 1 segnalazione
@@ -120,7 +123,7 @@ describe('Flusso principale del creatore', () => {
         expect(screen.getByRole('button', { name: 'Economico (già aggiunto)' })).toBeDisabled()
         await user.click(screen.getByRole('button', { name: 'Aggiungi il tag Veloce' }))
         expect(within(elenco).getAllByRole('listitem')).toHaveLength(2)
-        expect(within(tagRegion).getByLabelText(', 1 su 3 segnalazioni')).toBeInTheDocument()
+        expect(within(tagRegion).getByText('1/3')).toBeInTheDocument()
     })
 })
 
@@ -148,8 +151,9 @@ describe('Flusso ospite', () => {
 
         expect(titolo('Lobby Realtime')).toBeInTheDocument()
         expect(screen.getByText(`Partecipanti (${PARTECIPANTI_INIZIALI.length + 1})`)).toBeInTheDocument()
-        // Il nickname viene salvato senza spazi superflui
-        expect(screen.getByRole('button', { name: 'Sara: Pronto' })).toBeInTheDocument()
+        // Il nickname viene salvato senza spazi superflui; chi è pronto non è cliccabile
+        expect(within(screen.getByRole('list')).getByText('Sara')).toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: /Sara/ })).not.toBeInTheDocument()
     })
 
     it('Accesso con credenziali valide porta all\'ingresso serata', async () => {
@@ -185,13 +189,14 @@ describe('Configurazione mood con IA', () => {
             'Pranzo informale con colleghi, vegetariani e spazio esterno vicino al campus',
         )
 
-        await user.click(screen.getByRole('button', { name: 'Conferma o modifica i filtri suggeriti' }))
+        await user.click(screen.getByRole('button', { name: "Suggerisci filtri con l'intelligenza artificiale" }))
+        await user.click(await screen.findByRole('button', { name: 'Applica ai filtri' }))
 
         expect(titolo('Filtri Serata')).toBeInTheDocument()
         expect(screen.getByLabelText('Posizione')).toHaveValue('Campus')
         expect(screen.getByText('da verificare')).toBeInTheDocument()
-        expect(screen.getByRole('radio', { name: 'Informale' })).toHaveAttribute('aria-checked', 'true')
-        expect(screen.getByRole('radio', { name: 'Vegetariano' })).toHaveAttribute('aria-checked', 'true')
+        expect(screen.getByRole('radio', { name: 'Informale' })).toBeChecked()
+        expect(screen.getByRole('radio', { name: 'Vegetariana' })).toBeChecked()
 
         // Modificando la zona a mano l'avviso "da verificare" scompare
         await user.type(screen.getByLabelText('Posizione'), ' Nord')

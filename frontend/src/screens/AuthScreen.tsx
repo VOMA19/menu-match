@@ -5,6 +5,8 @@ import { ScreenHeader } from '../components/ScreenHeader'
 import type { ScreenId } from '../types/menuMatch'
 
 interface AuthScreenProps {
+    /** Chiamata dopo un accesso o una registrazione validi (abilita le funzioni da utente registrato). */
+    onAccesso?: () => void
     onNavigate: (screen: ScreenId) => void
 }
 
@@ -34,7 +36,7 @@ function validaCredenziali(email: string, password: string, tab: Tab): ErroriAut
 }
 
 /** MU-Fig.9 — Accesso / Registrazione */
-export function AuthScreen({ onNavigate }: AuthScreenProps) {
+export function AuthScreen({ onAccesso, onNavigate }: AuthScreenProps) {
     const [tab, setTab] = useState<Tab>('accedi')
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
@@ -50,12 +52,13 @@ export function AuthScreen({ onNavigate }: AuthScreenProps) {
         const trovati = validaCredenziali(email, password, tab)
         setErrori(trovati)
         if (!trovati.email && !trovati.password) {
+            onAccesso?.()
             onNavigate('joinEvening')
         }
     }
 
     const classeTab = (attivo: boolean) =>
-        `relative z-10 flex-1 rounded-xl py-2.5 text-sm font-semibold transition-colors focus-ring ${
+        `relative z-10 flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-xl text-sm font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-fg ${
             attivo ? 'text-brand-fg' : 'text-muted hover:text-ink'
         }`
 
@@ -69,36 +72,29 @@ export function AuthScreen({ onNavigate }: AuthScreenProps) {
             />
 
             <main className="flex flex-1 animate-fade-up flex-col gap-6 px-6 py-8">
-                <div
-                    role="tablist"
-                    aria-label="Seleziona accesso o registrazione"
-                    className="relative flex rounded-2xl border border-line bg-surface p-1 shadow-sm"
-                >
+                {/* Radio nativi con aspetto a segmenti: le frecce da tastiera cambiano modalità. */}
+                <fieldset className="relative flex rounded-2xl border border-line bg-surface p-1 shadow-sm">
+                    <legend className="sr-only">Seleziona accesso o registrazione</legend>
                     <span
                         className={`absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-xl bg-brand-soft shadow-sm transition-transform duration-300 ${
                             tab === 'registrati' ? 'translate-x-full' : ''
                         }`}
                         aria-hidden="true"
                     />
-                    <button
-                        type="button"
-                        role="tab"
-                        aria-selected={tab === 'accedi'}
-                        onClick={() => cambiaTab('accedi')}
-                        className={classeTab(tab === 'accedi')}
-                    >
-                        Accedi
-                    </button>
-                    <button
-                        type="button"
-                        role="tab"
-                        aria-selected={tab === 'registrati'}
-                        onClick={() => cambiaTab('registrati')}
-                        className={classeTab(tab === 'registrati')}
-                    >
-                        Registrati
-                    </button>
-                </div>
+                    {(['accedi', 'registrati'] as const).map((valore) => (
+                        <label key={valore} className={classeTab(tab === valore)}>
+                            <input
+                                type="radio"
+                                name="modalita-accesso"
+                                value={valore}
+                                checked={tab === valore}
+                                onChange={() => cambiaTab(valore)}
+                                className="sr-only"
+                            />
+                            {valore === 'accedi' ? 'Accedi' : 'Registrati'}
+                        </label>
+                    ))}
+                </fieldset>
 
                 <form className="flex flex-col gap-6" onSubmit={handleSubmit} noValidate>
                     <div className="flex flex-col gap-4">
@@ -169,7 +165,7 @@ export function AuthScreen({ onNavigate }: AuthScreenProps) {
                     </button>
                 </form>
 
-                <div className="flex items-center gap-3 text-xs font-medium uppercase tracking-wider text-muted">
+                <div className="flex items-center gap-3 text-sm font-medium text-muted">
                     <span className="h-px flex-1 bg-line" />
                     oppure
                     <span className="h-px flex-1 bg-line" />
@@ -177,15 +173,14 @@ export function AuthScreen({ onNavigate }: AuthScreenProps) {
 
                 <button
                     type="button"
-                    aria-label="Continua come ospite"
                     onClick={() => onNavigate('home')}
                     className="btn-secondary w-full"
                 >
-                    Continua come ospite
+                    Entra come ospite
                 </button>
             </main>
 
-            <footer className="px-6 pb-16 text-center">
+            <footer className="pb-screen-bottom px-6 text-center">
                 <p className="text-xs text-muted">Metodi di accesso: credenziali locali (CLAR-03)</p>
             </footer>
         </div>

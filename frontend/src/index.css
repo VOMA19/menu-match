@@ -21,6 +21,11 @@
     --color-header: #1A2634;
     --color-line: #E2E8F0;
     --color-line-strong: #CBD5E1;
+    /* Bordo dei campi di input: >= 3:1 su surface/raised/canvas (WCAG 1.4.11). */
+    --color-line-input: #7D8A9C;
+
+    /* Sfondo dietro la "cornice" dell'app su schermi larghi. */
+    --color-backdrop: #E2E8F0;
 
     /* Testo */
     --color-ink: #1A2634;
@@ -33,6 +38,32 @@
     --color-brand-soft: #E6F4EF;
 
     --color-accent: #F97316;
+    --color-accent-light: #FB923C;
+
+    /* Accenti sull'header scuro (fissi: l'header resta scuro in entrambi i temi). */
+    --color-header-accent: #FDBA74;
+    --color-header-accent-soft: #FED7AA;
+    --color-live: #34D399;
+
+    /* Avatar partecipanti (sfumature deterministiche per nome). */
+    --color-avatar-1-from: #FB923C;
+    --color-avatar-1-to: #EA580C;
+    --color-avatar-2-from: #34D399;
+    --color-avatar-2-to: #047857;
+    --color-avatar-3-from: #38BDF8;
+    --color-avatar-3-to: #0284C7;
+    --color-avatar-4-from: #A78BFA;
+    --color-avatar-4-to: #7C3AED;
+    --color-avatar-5-from: #FB7185;
+    --color-avatar-5-to: #E11D48;
+    --color-avatar-6-from: #FBBF24;
+    --color-avatar-6-to: #D97706;
+
+    /* Medaglie del podio (testo scuro fisso per contrasto su fondi chiari). */
+    --color-medal-gold: #FBBF24;
+    --color-medal-silver: #CBD5E1;
+    --color-medal-bronze: #FDBA74;
+    --color-medal-ink: #0F172A;
 
     /* IA (viola D1) */
     --color-ai: #6C5CE7;
@@ -83,6 +114,29 @@
     }
 }
 
+/*
+ * Spazio in fondo alle schermate: margine + Demo Switcher (--switcher-h, 0px se assente)
+ * + area sicura iOS (home indicator).
+ */
+@utility pb-screen-bottom {
+    padding-bottom: calc(1.5rem + var(--switcher-h, 0px) + env(safe-area-inset-bottom));
+}
+
+/*
+ * Area di tocco estesa a 44×44px attorno a pulsanti icona più piccoli (WCAG 2.5.8).
+ * L'elemento deve essere posizionato (relative/absolute).
+ */
+@utility touch-target {
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 50% auto auto 50%;
+        width: max(100%, 44px);
+        height: max(100%, 44px);
+        transform: translate(-50%, -50%);
+    }
+}
+
 @layer base {
     /* Superfici scure stratificate: canvas < surface < raised (mai nero puro). */
     .dark {
@@ -94,6 +148,10 @@
         --color-header: #111827;
         --color-line: rgb(255 255 255 / 0.1);
         --color-line-strong: rgb(255 255 255 / 0.2);
+        /* Colore pieno: un bianco al 28% resterebbe sotto 3:1 su surface/raised. */
+        --color-line-input: #6B7A90;
+
+        --color-backdrop: #05070D;
 
         --color-ink: #E8EDF5;
         --color-muted: #A3AEC2;
@@ -121,7 +179,7 @@
     }
 
     body {
-        @apply bg-slate-200 font-sans text-ink dark:bg-[#05070D];
+        @apply bg-backdrop font-sans text-ink;
     }
 
     ::selection {
@@ -130,12 +188,24 @@
 }
 
 @layer components {
-    /* Header scuro con riflesso caldo, comune a tutte le schermate. */
-    .app-header {
-        @apply relative overflow-hidden rounded-b-[2rem] bg-header px-6 pb-7 pt-8 text-white shadow-lg shadow-slate-900/20 dark:border-b dark:border-white/10 dark:shadow-black/40;
+    /* Sfondo dietro la cornice dell'app, con due aloni tenui di brand e accento. */
+    .app-backdrop {
+        @apply bg-backdrop;
         background-image:
-            radial-gradient(120% 90% at 100% 0%, rgb(249 115 22 / 0.22), transparent 55%),
-            radial-gradient(90% 80% at 0% 100%, rgb(30 111 80 / 0.35), transparent 60%);
+            radial-gradient(60rem 40rem at 50% -10%, color-mix(in srgb, var(--color-brand) 12%, transparent), transparent),
+            radial-gradient(40rem 30rem at 100% 100%, color-mix(in srgb, var(--color-accent) 10%, transparent), transparent);
+    }
+
+    /* Header scuro comune a tutte le schermate; il padding superiore rispetta notch/isola dinamica. */
+    .app-header {
+        @apply relative overflow-hidden rounded-b-[2rem] bg-header px-6 pb-7 pt-[calc(2rem+env(safe-area-inset-top))] text-white shadow-lg shadow-slate-900/20 dark:border-b dark:border-white/10 dark:shadow-black/40;
+    }
+
+    /* Riflesso caldo dell'header: riservato alla Home, le altre schermate restano sobrie. */
+    .app-header-glow {
+        background-image:
+            radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--color-accent) 22%, transparent), transparent 55%),
+            radial-gradient(90% 80% at 0% 100%, color-mix(in srgb, var(--color-brand) 35%, transparent), transparent 60%);
     }
 
     .card {
@@ -143,11 +213,11 @@
     }
 
     .section-title {
-        @apply text-xs font-semibold uppercase tracking-wider text-muted;
+        @apply text-sm font-semibold text-ink;
     }
 
     .field {
-        @apply w-full rounded-xl border border-line bg-surface px-3.5 py-3 text-sm text-ink placeholder:text-muted/80 transition-colors hover:border-line-strong focus-ring dark:bg-raised;
+        @apply w-full rounded-xl border border-line-input bg-surface px-3.5 py-3 text-sm text-ink placeholder:text-muted transition-colors hover:border-muted focus-ring dark:bg-raised;
     }
 
     .field[aria-invalid="true"] {
@@ -171,12 +241,21 @@
         --ring: var(--color-ai-fg);
     }
 
-    /* Opzione selezionabile (radio/toggle) con stato in aria-checked / aria-pressed. */
+    /*
+     * Opzione selezionabile. Due forme:
+     * - <label class="option"><input type="radio" class="sr-only">…</label> (radio nativo: frecce da tastiera)
+     * - <button class="option" aria-pressed> (toggle a selezione multipla)
+     */
     .option {
-        @apply rounded-xl border border-line bg-surface px-3 py-2.5 text-sm font-medium text-ink transition-all hover:border-line-strong hover:bg-raised active:scale-[0.97] focus-ring dark:bg-raised;
+        @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-line bg-surface px-3 py-2.5 text-center text-sm font-medium text-ink transition-all hover:border-line-strong hover:bg-raised active:scale-[0.97] focus-ring dark:bg-raised;
     }
 
-    .option[aria-checked="true"],
+    .option:has(:focus-visible) {
+        outline: 2px solid var(--ring, var(--color-brand-fg));
+        outline-offset: 2px;
+    }
+
+    .option:has(:checked),
     .option[aria-pressed="true"] {
         @apply border-brand-fg bg-brand-soft font-semibold text-brand-fg shadow-sm shadow-brand/10;
     }
@@ -190,16 +269,34 @@
     }
 
     .footer-bar {
-        @apply sticky bottom-0 bg-gradient-to-t from-canvas via-canvas to-canvas/0 px-6 pb-16 pt-6;
+        @apply sticky bottom-0 bg-gradient-to-t from-canvas via-canvas to-canvas/0 px-6 pt-6 pb-[calc(1.5rem+var(--switcher-h,0px)+env(safe-area-inset-bottom))];
+    }
+
+    /* Indicatore di caricamento: spinner rotante, sostituito da testo con movimento ridotto. */
+    .spinner-text {
+        display: none;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
+    /*
+     * Niente movimento: animazioni azzerate e transizioni limitate alle proprietà che non
+     * spostano nulla (opacità e colori), che restano fluide.
+     */
     *,
     *::before,
     *::after {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+        transition-property: opacity, color, background-color, border-color, outline-color, text-decoration-color, fill, stroke !important;
+    }
+
+    .spinner {
+        display: none;
+    }
+
+    .spinner-text {
+        display: inline;
     }
 }

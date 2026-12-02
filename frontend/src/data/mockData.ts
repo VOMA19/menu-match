@@ -6,11 +6,12 @@ import type {
 
 /** Filtri di default precompilati su MU-Fig.2, aggiornabili da MU-Fig.7. */
 export const FILTRI_DEFAULT: FiltriSerata = {
-    zonaLabel: 'Posizione',
+    /** Vuota finché l'utente non indica una zona (placeholder "Es. Trento centro"). */
+    zonaLabel: '',
     raggioKm: 2,
     prezzo: '$$',
     atmosfera: 'Informale',
-    dieta: 'Vegetariano',
+    dieta: 'Vegetariana',
 }
 
 /** Codice invito della demo (MU-Fig.1 / MU-Fig.10). */
@@ -29,6 +30,7 @@ export const RISTORANTI_MOCK: Ristorante[] = [
     {
         id: 'r1',
         nome: 'Trattoria A',
+        indirizzo: 'Via Belenzani 12, Trento',
         distanzaKm: 1.2,
         prezzo: '$$',
         fonte: 'Google',
@@ -47,6 +49,7 @@ export const RISTORANTI_MOCK: Ristorante[] = [
     {
         id: 'r2',
         nome: 'Pizzeria B',
+        indirizzo: 'Piazza Duomo 3, Trento',
         distanzaKm: 0.8,
         prezzo: '$',
         fonte: 'TripAdvisor',
@@ -63,6 +66,7 @@ export const RISTORANTI_MOCK: Ristorante[] = [
     {
         id: 'r3',
         nome: 'Osteria C',
+        indirizzo: 'Via Oss Mazzurana 25, Trento',
         distanzaKm: 1.0,
         prezzo: '$$',
         fonte: 'Google',
@@ -76,6 +80,7 @@ export const RISTORANTI_MOCK: Ristorante[] = [
     {
         id: 'r4',
         nome: 'Bistrot Verde',
+        indirizzo: 'Via San Marco 8, Trento',
         distanzaKm: 1.5,
         prezzo: '$$',
         fonte: 'OpenStreetMap',
@@ -92,6 +97,7 @@ export const RISTORANTI_MOCK: Ristorante[] = [
     {
         id: 'r5',
         nome: 'Sushi D',
+        indirizzo: 'Corso 3 Novembre 41, Trento',
         distanzaKm: 0.8,
         prezzo: '$$$',
         fonte: 'Google',
