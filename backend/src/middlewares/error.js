@@ -6,7 +6,7 @@ async function error(err, req, res, next) {
     }
 
     return res.status(500).json(
-        response(500, "Internal Server Error", null)
+        response.format(500, "Internal Server Error", null)
     );
 }
 

@@ -39,9 +39,7 @@ async function initDatabase() {
     const db = await pool.getConnection();
 
     try {
-        const [result] = await db.query(source);
-
-        console.log(result);
+        await db.query(source);
     } catch (err) {
         console.error(err);
     } finally {

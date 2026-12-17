@@ -17,14 +17,30 @@ app.use(cors())
 
 app.use("/api/v1/hello", async (req, res, next) => {
     return res.status(200).json(
-        response(200, "OK", null)
+        response.format(200, "OK", null)
+    );
+});
+
+app.use("/api/v1/*splat", async (req, res, next) => {
+    return res.status(404).json(
+        response.format(404, "Not Found", null)
     );
 });
 
 app.use("*splat", async (req, res, next) => {
-    return res.status(404).json(
-        response(404, "Not Found", null)
-    );
+    return res.send(`
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+            <meta charset="UTF-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+            <title>404 - Not Found</title>
+        </head>
+        <body>
+            <h1>404 - Not Found</h1>
+        </body>
+        </html>
+    `);
 });
 
 const errorMiddleware = require("./middlewares/error");

@@ -6,4 +6,6 @@ function format(code, text, data) {
     };
 }
 
-module.exports = format;
+module.exports = {
+    format,
+};
