@@ -21,7 +21,7 @@ export function ScreenHeader({ title, subtitle, onBack, backLabel = 'Torna indie
                         type="button"
                         aria-label={backLabel}
                         onClick={onBack}
-                        className="-ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-ring [--ring:white]"
+                        className="touch-target relative -ml-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-ring [--ring:white]"
                     >
                         <ArrowLeft className="h-5 w-5" aria-hidden="true" />
                     </button>

@@ -1,5 +1,5 @@
 import { Check, Copy, Crown, Play } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { useTimer } from '../hooks/useTimer'
 import type { Partecipante, ScreenId } from '../types/menuMatch'
@@ -11,20 +11,24 @@ interface LobbyScreenProps {
     onNavigate: (screen: ScreenId) => void
 }
 
-/** Colori avatar deterministici in base al nome. */
+/** Colori avatar deterministici in base al nome (token --color-avatar-* in index.css). */
 const COLORI_AVATAR = [
-    'from-orange-400 to-orange-600',
-    'from-emerald-400 to-emerald-700',
-    'from-sky-400 to-sky-600',
-    'from-violet-400 to-violet-600',
-    'from-rose-400 to-rose-600',
-    'from-amber-400 to-amber-600',
+    'from-avatar-1-from to-avatar-1-to',
+    'from-avatar-2-from to-avatar-2-to',
+    'from-avatar-3-from to-avatar-3-to',
+    'from-avatar-4-from to-avatar-4-to',
+    'from-avatar-5-from to-avatar-5-to',
+    'from-avatar-6-from to-avatar-6-to',
 ]
 
 const coloreAvatar = (nome: string) => {
     const somma = [...nome].reduce((totale, carattere) => totale + carattere.charCodeAt(0), 0)
     return COLORI_AVATAR[somma % COLORI_AVATAR.length]
 }
+
+/** Nome come appare a schermo, incluso il ruolo di creatore. */
+const nomeVisibile = (partecipante: Partecipante) =>
+    partecipante.isCreatore ? `${partecipante.nome} (Creatore)` : partecipante.nome
 
 /** MU-Fig.3 — Lobby Realtime */
 export function LobbyScreen({
@@ -35,18 +39,26 @@ export function LobbyScreen({
 }: LobbyScreenProps) {
     const [copia, setCopia] = useState<'idle' | 'copiato' | 'errore'>('idle')
     const programma = useTimer()
+    const campoLink = useRef<HTMLInputElement>(null)
     const pronti = partecipanti.filter((partecipante) => partecipante.stato === 'Pronto').length
     const linkSerata = `${window.location.origin}/?invito=${encodeURIComponent(codiceInvito)}`
+
+    // Se la copia automatica fallisce, il link resta in un campo già selezionato da copiare a mano.
+    useEffect(() => {
+        if (copia !== 'errore') return
+        campoLink.current?.focus()
+        campoLink.current?.select()
+    }, [copia])
 
     const handleCopia = async () => {
         try {
             await navigator.clipboard.writeText(linkSerata)
             setCopia('copiato')
+            programma(() => setCopia('idle'), 2000)
         } catch {
-            // Clipboard non disponibile (contesto non sicuro o permesso negato).
+            // Clipboard non disponibile (contesto non sicuro o permesso negato): fallback manuale.
             setCopia('errore')
         }
-        programma(() => setCopia('idle'), 2000)
     }
 
     return (
@@ -55,10 +67,7 @@ export function LobbyScreen({
                 title="Lobby Realtime"
                 subtitle={
                     <span className="inline-flex items-center gap-2">
-                        <span className="relative flex h-2 w-2" aria-hidden="true">
-                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-                        </span>
+                        <span className="h-2 w-2 rounded-full bg-live" aria-hidden="true" />
                         In attesa dei partecipanti
                     </span>
                 }
@@ -67,49 +76,68 @@ export function LobbyScreen({
             />
 
             <main className="flex flex-1 animate-fade-up flex-col gap-6 px-6 py-6">
-                <div className="flex items-center justify-between gap-3 rounded-2xl border border-dashed border-brand-fg/40 bg-brand-soft px-4 py-4">
-                    <div>
-                        <p className="text-xs font-medium uppercase tracking-wider text-brand-fg/70">Codice invito</p>
-                        <p className="font-mono text-2xl font-bold tracking-[0.25em] text-brand-fg">
-                            <span className="sr-only">Codice: </span>
-                            {codiceInvito}
-                        </p>
+                <div className="rounded-2xl border border-dashed border-brand-fg/40 bg-brand-soft px-4 py-4">
+                    <div className="flex items-center justify-between gap-3">
+                        <div>
+                            <p className="text-sm font-semibold text-brand-fg">Codice invito</p>
+                            <p className="font-mono text-2xl font-bold tracking-[0.25em] text-brand-fg">
+                                <span className="sr-only">Codice: </span>
+                                {codiceInvito}
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            aria-label="Copia il link della serata"
+                            onClick={handleCopia}
+                            className="flex min-h-11 items-center gap-1.5 rounded-xl bg-brand px-3.5 py-2.5 text-sm font-semibold text-white shadow-md shadow-brand/25 transition-all hover:bg-brand-dark active:scale-[0.97] focus-ring"
+                        >
+                            {copia === 'copiato' ? (
+                                <>
+                                    <Check className="h-4 w-4 animate-pop" aria-hidden="true" />
+                                    Copiato!
+                                </>
+                            ) : (
+                                <>
+                                    <Copy className="h-4 w-4" aria-hidden="true" />
+                                    Copia Link
+                                </>
+                            )}
+                        </button>
                     </div>
-                    <button
-                        type="button"
-                        aria-label="Copia il link della serata"
-                        onClick={handleCopia}
-                        className="flex items-center gap-1.5 rounded-xl bg-brand px-3.5 py-2.5 text-sm font-semibold text-white shadow-md shadow-brand/25 transition-all hover:bg-brand-dark active:scale-[0.97] focus-ring"
-                    >
-                        {copia === 'copiato' ? (
-                            <>
-                                <Check className="h-4 w-4 animate-pop" aria-hidden="true" />
-                                Copiato!
-                            </>
-                        ) : copia === 'errore' ? (
-                            <>
-                                <Copy className="h-4 w-4" aria-hidden="true" />
-                                Copia non riuscita
-                            </>
-                        ) : (
-                            <>
-                                <Copy className="h-4 w-4" aria-hidden="true" />
-                                Copia Link
-                            </>
-                        )}
-                    </button>
+                    {copia === 'errore' && (
+                        <div className="mt-3 animate-fade-up">
+                            <label htmlFor="link-serata" className="mb-1.5 block text-sm font-semibold text-ink">
+                                Copia il link manualmente
+                            </label>
+                            <input
+                                id="link-serata"
+                                ref={campoLink}
+                                type="text"
+                                readOnly
+                                value={linkSerata}
+                                onFocus={(event) => event.currentTarget.select()}
+                                aria-describedby="link-serata-aiuto"
+                                className="field font-mono text-xs"
+                            />
+                            <p id="link-serata-aiuto" className="mt-1.5 text-xs text-muted">
+                                La copia automatica non è disponibile: il link è già selezionato.
+                            </p>
+                        </div>
+                    )}
                     <span role="status" className="sr-only">
                         {copia === 'copiato'
                             ? 'Link della serata copiato negli appunti'
                             : copia === 'errore'
-                              ? 'Impossibile copiare il link della serata'
+                              ? 'Impossibile copiare il link della serata: copialo manualmente dal campo selezionato'
                               : ''}
                     </span>
                 </div>
 
-                <section aria-label="Elenco partecipanti">
+                <section aria-labelledby="partecipanti-titolo">
                     <div className="mb-3 flex items-center justify-between">
-                        <h2 className="section-title">Partecipanti ({partecipanti.length})</h2>
+                        <h2 id="partecipanti-titolo" className="section-title">
+                            Partecipanti ({partecipanti.length})
+                        </h2>
                         <span className="text-xs font-medium text-muted">
                             {pronti}/{partecipanti.length} pronti
                         </span>
@@ -123,51 +151,20 @@ export function LobbyScreen({
                     <ul className="flex flex-col gap-2">
                         {partecipanti.map((partecipante) => (
                             <li key={partecipante.id} className="animate-fade-up">
-                                <button
-                                    type="button"
-                                    aria-label={`${partecipante.nome}: ${partecipante.stato}${
-                                        partecipante.stato === 'In attesa' ? ', clicca per segnare come pronto' : ''
-                                    }`}
-                                    onClick={() => onTogglePartecipante(partecipante.id)}
-                                    className="card flex w-full items-center justify-between px-4 py-3 text-left transition-all hover:border-line-strong hover:shadow-md active:scale-[0.99] focus-ring"
-                                >
-                                    <span className="flex items-center gap-3">
-                                        <span
-                                            className={`relative flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br text-sm font-bold text-white shadow-sm ${coloreAvatar(
-                                                partecipante.nome,
-                                            )}`}
-                                            aria-hidden="true"
-                                        >
-                                            {partecipante.nome.charAt(0).toUpperCase()}
-                                            {partecipante.isCreatore && (
-                                                <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-surface shadow">
-                                                    <Crown className="h-3 w-3 text-accent" />
-                                                </span>
-                                            )}
-                                        </span>
-                                        <span className="text-sm font-semibold text-ink">
-                                            {partecipante.nome}
-                                            {partecipante.isCreatore && (
-                                                <span className="ml-1.5 text-xs font-normal text-muted">(Creatore)</span>
-                                            )}
-                                        </span>
-                                    </span>
-                                    <span
-                                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
-                                            partecipante.stato === 'Pronto'
-                                                ? 'bg-brand-soft text-brand-fg'
-                                                : 'bg-warn-soft text-warn'
-                                        }`}
+                                {partecipante.stato === 'In attesa' ? (
+                                    <button
+                                        type="button"
+                                        aria-label={`${nomeVisibile(partecipante)}: In attesa, segna come pronto`}
+                                        onClick={() => onTogglePartecipante(partecipante.id)}
+                                        className="card flex w-full items-center justify-between px-4 py-3 text-left transition-all hover:border-line-strong hover:shadow-md active:scale-[0.99] focus-ring"
                                     >
-                                        <span
-                                            className={`h-1.5 w-1.5 rounded-full ${
-                                                partecipante.stato === 'Pronto' ? 'bg-brand-fg' : 'animate-pulse bg-warn'
-                                            }`}
-                                            aria-hidden="true"
-                                        />
-                                        {partecipante.stato}
-                                    </span>
-                                </button>
+                                        <RigaPartecipante partecipante={partecipante} />
+                                    </button>
+                                ) : (
+                                    <div className="card flex w-full items-center justify-between px-4 py-3">
+                                        <RigaPartecipante partecipante={partecipante} />
+                                    </div>
+                                )}
                             </li>
                         ))}
                     </ul>
@@ -188,5 +185,48 @@ export function LobbyScreen({
                 </button>
             </footer>
         </div>
+    )
+}
+
+function RigaPartecipante({ partecipante }: { partecipante: Partecipante }) {
+    const pronto = partecipante.stato === 'Pronto'
+    return (
+        <>
+            <span className="flex items-center gap-3">
+                <span
+                    className={`relative flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br text-sm font-bold text-white shadow-sm ${coloreAvatar(
+                        partecipante.nome,
+                    )}`}
+                    aria-hidden="true"
+                >
+                    {partecipante.nome.charAt(0).toUpperCase()}
+                    {partecipante.isCreatore && (
+                        <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-surface shadow">
+                            <Crown className="h-3 w-3 text-accent" />
+                        </span>
+                    )}
+                </span>
+                <span className="flex flex-col">
+                    <span className="text-sm font-semibold text-ink">
+                        {partecipante.nome}
+                        {partecipante.isCreatore && (
+                            <span className="ml-1.5 text-xs font-normal text-muted">(Creatore)</span>
+                        )}
+                    </span>
+                    {!pronto && <span className="text-xs text-muted">Segna come pronto</span>}
+                </span>
+            </span>
+            <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+                    pronto ? 'bg-brand-soft text-brand-fg' : 'bg-warn-soft text-warn'
+                }`}
+            >
+                <span
+                    className={`h-1.5 w-1.5 rounded-full ${pronto ? 'bg-brand-fg' : 'bg-warn'}`}
+                    aria-hidden="true"
+                />
+                {partecipante.stato}
+            </span>
+        </>
     )
 }

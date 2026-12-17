@@ -1,4 +1,4 @@
-import { ChevronRight, Heart, Info, Map as MapIcon, MapPin, PartyPopper, SearchX, SlidersHorizontal, Trophy } from 'lucide-react'
+import { ChevronRight, Heart, Info, MapPin, PartyPopper, SearchX, SlidersHorizontal, Trophy } from 'lucide-react'
 import { RestaurantCover } from '../components/RestaurantCover'
 import { ScreenHeader } from '../components/ScreenHeader'
 import type { Ristorante, ScreenId, VotiUtente } from '../types/menuMatch'
@@ -21,7 +21,12 @@ const CONSENSI_PODIO = [
     { ristoranteId: 'r3', consensi: 2, totale: 4 },
 ]
 
-const STILE_MEDAGLIA = ['bg-amber-400 text-slate-900', 'bg-slate-300 text-slate-900', 'bg-orange-300 text-slate-900']
+/** Oro, argento, bronzo: token --color-medal-* in index.css. */
+const STILE_MEDAGLIA = [
+    'bg-medal-gold text-medal-ink',
+    'bg-medal-silver text-medal-ink',
+    'bg-medal-bronze text-medal-ink',
+]
 
 /** MU-Fig.5 — Risultati Finali */
 export function ResultsScreen({ ristoranti, votiUtente = null, onSelezionaRistorante, onNavigate }: ResultsScreenProps) {
@@ -70,10 +75,7 @@ export function ResultsScreen({ ristoranti, votiUtente = null, onSelezionaRistor
             <main className="flex flex-1 animate-fade-up flex-col gap-4 px-6 py-6">
                 <div className="flex items-center justify-center gap-2 py-1">
                     <PartyPopper className="h-7 w-7 text-accent" aria-hidden="true" />
-                    <h2 className="bg-gradient-to-r from-brand to-emerald-500 bg-clip-text dark:from-brand-fg dark:to-emerald-300 text-3xl font-extrabold tracking-tight text-transparent">
-                        Match!
-                    </h2>
-                    <PartyPopper className="h-7 w-7 -scale-x-100 text-accent" aria-hidden="true" />
+                    <h2 className="text-3xl font-extrabold tracking-tight text-brand-fg">Match!</h2>
                 </div>
 
                 {nessunLike && (
@@ -129,7 +131,7 @@ export function ResultsScreen({ ristoranti, votiUtente = null, onSelezionaRistor
                                             >
                                                 <span className="truncate">{ristorante.nome}</span>
                                                 {votiUtente?.[ristorante.id] === 'like' && (
-                                                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand-fg">
+                                                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand-fg">
                                                         <Heart className="h-3 w-3 fill-current" aria-hidden="true" />
                                                         Ti piace
                                                     </span>
@@ -172,7 +174,7 @@ export function ResultsScreen({ ristoranti, votiUtente = null, onSelezionaRistor
             <footer className="footer-bar">
                 <button
                     type="button"
-                    aria-label="Apri la mappa del ristorante vincitore"
+                    aria-label="Vedi il vincitore: apri il dettaglio del locale primo classificato"
                     onClick={() => {
                         const vincitore = podio[0]?.ristorante
                         if (vincitore) {
@@ -182,8 +184,8 @@ export function ResultsScreen({ ristoranti, votiUtente = null, onSelezionaRistor
                     }}
                     className="btn-primary"
                 >
-                    <MapIcon className="h-5 w-5" aria-hidden="true" />
-                    Apri Mappa
+                    <Trophy className="h-5 w-5" aria-hidden="true" />
+                    Vedi il vincitore
                 </button>
             </footer>
         </div>

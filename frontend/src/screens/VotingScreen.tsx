@@ -13,6 +13,9 @@ interface VotingScreenProps {
 
 const SOGLIA_SWIPE = 100
 
+/** Le frecce non votano se l'utente sta usando un controllo che le gestisce già. */
+const SELETTORE_CONTROLLI_CON_FRECCE = 'nav, select, input, textarea, [contenteditable="true"]'
+
 /** MU-Fig.4 & MU-Fig.8 — Votazione Swipe + Sintesi IA */
 export function VotingScreen({ ristoranti, onVotoCompleto, onNavigate }: VotingScreenProps) {
     const [indice, setIndice] = useState(0)
@@ -23,7 +26,8 @@ export function VotingScreen({ ristoranti, onVotoCompleto, onNavigate }: VotingS
 
     const ristoranteCorrente = ristoranti[indice]
     const totale = ristoranti.length
-    const progressoPercentuale = (indice / totale) * 100
+    // Stessa grandezza di aria-valuenow: la card corrente conta come già raggiunta.
+    const progressoPercentuale = totale ? ((indice + 1) / totale) * 100 : 0
     const intensitaLike = Math.min(Math.max(trascinamento / SOGLIA_SWIPE, 0), 1)
     const intensitaDislike = Math.min(Math.max(-trascinamento / SOGLIA_SWIPE, 0), 1)
 
@@ -44,6 +48,7 @@ export function VotingScreen({ ristoranti, onVotoCompleto, onNavigate }: VotingS
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return
+            if (event.target instanceof Element && event.target.closest(SELETTORE_CONTROLLI_CON_FRECCE)) return
             if (event.key === 'ArrowRight') registraVoto('like')
             if (event.key === 'ArrowLeft') registraVoto('dislike')
         }
@@ -82,6 +87,16 @@ export function VotingScreen({ ristoranti, onVotoCompleto, onNavigate }: VotingS
         setInTrascinamento(false)
     }
 
+    /**
+     * Il sistema ha interrotto il gesto (es. scroll verticale preso dal browser, chiamata in arrivo):
+     * la card torna al centro e nessun voto viene registrato, qualunque fosse lo spostamento.
+     */
+    const handlePointerCancel = () => {
+        puntoInizio.current = null
+        setTrascinamento(0)
+        setInTrascinamento(false)
+    }
+
     if (!ristoranteCorrente) {
         return (
             <div className="flex min-h-full flex-col bg-canvas">
@@ -113,10 +128,19 @@ export function VotingScreen({ ristoranti, onVotoCompleto, onNavigate }: VotingS
 
     return (
         <div className="flex min-h-full flex-col bg-canvas">
-            <ScreenHeader title={`Votazione (${indice + 1}/${totale})`} subtitle="Swipe o frecce ← → per votare">
+            <ScreenHeader
+                title={`Votazione (${indice + 1}/${totale})`}
+                subtitle={
+                    <>
+                        Trascina la card o usa i pulsanti
+                        {/* Il suggerimento sulle frecce ha senso solo con mouse/trackpad. */}
+                        <span className="hidden pointer-fine:inline"> · frecce ← → da tastiera</span>
+                    </>
+                }
+            >
                 <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-white/15">
                     <div
-                        className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-brand transition-all duration-500"
+                        className="h-full rounded-full bg-gradient-to-r from-live to-brand transition-all duration-500"
                         style={{ width: `${progressoPercentuale}%` }}
                         role="progressbar"
                         aria-valuenow={indice + 1}
@@ -141,13 +165,13 @@ export function VotingScreen({ ristoranti, onVotoCompleto, onNavigate }: VotingS
                         onPointerDown={handlePointerDown}
                         onPointerMove={handlePointerMove}
                         onPointerUp={handlePointerUp}
-                        onPointerCancel={handlePointerUp}
+                        onPointerCancel={handlePointerCancel}
                         onPointerLeave={handlePointerUp}
                         style={{
                             transform: `translateX(${trascinamento}px) rotate(${trascinamento / 20}deg)`,
                             touchAction: 'pan-y',
                         }}
-                        className={`relative w-full cursor-grab touch-none select-none overflow-hidden rounded-3xl border border-line bg-surface shadow-xl shadow-slate-900/10 active:cursor-grabbing dark:shadow-black/50 ${
+                        className={`relative w-full cursor-grab select-none overflow-hidden rounded-3xl border border-line bg-surface shadow-xl shadow-slate-900/10 active:cursor-grabbing dark:shadow-black/50 ${
                             inTrascinamento ? '' : 'transition-transform duration-300'
                         }`}
                     >
@@ -160,14 +184,14 @@ export function VotingScreen({ ristoranti, onVotoCompleto, onNavigate }: VotingS
                                 style={{ opacity: intensitaLike }}
                                 aria-hidden="true"
                             >
-                                Like
+                                Mi piace
                             </span>
                             <span
                                 className="absolute right-4 top-14 rotate-12 rounded-lg border-[3px] border-danger bg-surface/95 px-3 py-1 text-lg font-extrabold uppercase tracking-wider text-danger"
                                 style={{ opacity: intensitaDislike }}
                                 aria-hidden="true"
                             >
-                                Nope
+                                Scarta
                             </span>
                         </RestaurantCover>
                         <div className="flex flex-col gap-3 p-5">
@@ -212,18 +236,18 @@ export function VotingScreen({ ristoranti, onVotoCompleto, onNavigate }: VotingS
                 </div>
             </main>
 
-            <footer className="flex items-center justify-center gap-10 px-6 pb-16 pt-2">
+            <footer className="pb-screen-bottom flex items-center justify-center gap-10 px-6 pt-2">
                 <button
                     type="button"
-                    aria-label="Dislike, scarta questo locale"
+                    aria-label="Scarta questo locale"
                     onClick={() => registraVoto('dislike')}
-                    className="flex h-16 w-16 items-center justify-center rounded-full bg-surface text-danger shadow-lg shadow-red-500/15 ring-1 ring-danger/25 transition-all hover:-translate-y-0.5 hover:bg-danger/10 active:scale-90 focus-ring [--ring:var(--color-danger)] dark:shadow-black/40"
+                    className="flex h-16 w-16 items-center justify-center rounded-full bg-surface text-danger shadow-lg shadow-danger/15 ring-1 ring-danger/25 transition-all hover:-translate-y-0.5 hover:bg-danger/10 active:scale-90 focus-ring [--ring:var(--color-danger)] dark:shadow-black/40"
                 >
                     <X className="h-7 w-7" strokeWidth={2.5} aria-hidden="true" />
                 </button>
                 <button
                     type="button"
-                    aria-label="Like, vota questo locale"
+                    aria-label="Mi piace, vota questo locale"
                     onClick={() => registraVoto('like')}
                     className="flex h-20 w-20 items-center justify-center rounded-full bg-brand text-white shadow-xl shadow-brand/30 transition-all hover:-translate-y-0.5 hover:bg-brand-dark active:scale-90 focus-ring"
                 >

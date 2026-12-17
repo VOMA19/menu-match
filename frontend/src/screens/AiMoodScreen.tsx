@@ -2,7 +2,7 @@ import { AlertTriangle, Check, Leaf, Loader2, MapPin, Smile, Sparkles, Sun } fro
 import { useState } from 'react'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { useTimer } from '../hooks/useTimer'
-import type { FiltriSerata, ScreenId } from '../types/menuMatch'
+import type { Atmosfera, Dieta, FiltriSerata, ScreenId } from '../types/menuMatch'
 
 interface AiMoodScreenProps {
     filtri: FiltriSerata
@@ -10,71 +10,75 @@ interface AiMoodScreenProps {
     onNavigate: (screen: ScreenId) => void
 }
 
+interface FiltriSuggeriti {
+    atmosfera: Atmosfera
+    dieta: Dieta
+    zona: string
+    spazio: 'Interno' | "All'aperto"
+}
+
 const ESEMPIO_DESCRIZIONE =
     'Pranzo informale con colleghi, vegetariani e spazio esterno vicino al campus'
+
+/*
+ * Generazione SIMULATA: in attesa del backend IA i filtri estratti sono fissi e arrivano
+ * dopo un breve ritardo. Quando l'endpoint sarà disponibile, sostituire questa costante
+ * e il timer in handleSuggerisci con la chiamata reale (passando `descrizione`).
+ */
+const SUGGERIMENTO_SIMULATO: FiltriSuggeriti = {
+    atmosfera: 'Informale',
+    dieta: 'Vegetariana',
+    zona: 'Campus',
+    spazio: "All'aperto",
+}
+const RITARDO_SIMULATO_MS = 400
 
 /** MU-Fig.7 — Configurazione Mood con IA */
 export function AiMoodScreen({ filtri, onChangeFiltri, onNavigate }: AiMoodScreenProps) {
     const [descrizione, setDescrizione] = useState(ESEMPIO_DESCRIZIONE)
     const [caricamento, setCaricamento] = useState(false)
+    /** null finché l'utente non ha chiesto i suggerimenti. */
+    const [suggeriti, setSuggeriti] = useState<FiltriSuggeriti | null>(null)
     const programma = useTimer()
     const descrizioneVuota = descrizione.trim().length === 0
-    const [suggeriti, setSuggeriti] = useState({
-        mood: 'Informale',
-        dieta: 'Vegetariana',
-        zona: 'Campus',
-        spazio: "All'aperto" as 'Interno' | "All'aperto",
-    })
 
     const handleSuggerisci = () => {
         if (descrizioneVuota) return
         setCaricamento(true)
         programma(() => {
-            setSuggeriti({
-                mood: 'Informale',
-                dieta: 'Vegetariana',
-                zona: 'Campus',
-                spazio: "All'aperto",
-            })
+            setSuggeriti(SUGGERIMENTO_SIMULATO)
             setCaricamento(false)
-        }, 400)
+        }, RITARDO_SIMULATO_MS)
     }
 
-    const handleConferma = () => {
-        const nuoviFiltri: FiltriSerata = {
+    const handleApplica = () => {
+        if (!suggeriti) return
+        onChangeFiltri({
             ...filtri,
-            atmosfera: 'Informale',
-            dieta: 'Vegetariano',
+            atmosfera: suggeriti.atmosfera,
+            dieta: suggeriti.dieta,
             zonaLabel: suggeriti.zona,
             zonaDaVerificare: true,
             spazio: suggeriti.spazio,
-        }
-        onChangeFiltri(nuoviFiltri)
+        })
         onNavigate('filters')
     }
-
-    const righe = [
-        { etichetta: 'Mood', valore: suggeriti.mood, icona: Smile },
-        { etichetta: 'Dieta', valore: suggeriti.dieta, icona: Leaf },
-    ]
 
     return (
         <div className="flex min-h-full flex-col bg-canvas">
             <ScreenHeader
-                title="Filtri Serata"
-                subtitle="Configurazione mood con IA"
+                title="Descrivi la serata"
+                subtitle="L'IA trasforma la descrizione in filtri"
                 onBack={() => onNavigate('filters')}
                 backLabel="Torna ai filtri serata"
             />
 
             <main className="flex flex-1 animate-fade-up flex-col gap-5 px-6 py-6">
-                <section className="rounded-2xl border border-ai-border bg-gradient-to-br from-ai-soft via-surface to-surface p-4 shadow-sm">
-                    <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-ink">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-ai text-white">
-                            <Sparkles className="h-4 w-4" aria-hidden="true" />
-                        </span>
-                        Descrivi la serata
-                    </h2>
+                <section
+                    aria-label="Descrizione della serata"
+                    className="rounded-2xl border border-ai-border bg-gradient-to-br from-ai-soft via-surface to-surface p-4 shadow-sm"
+                >
+                    {/* Il titolo visibile è l'<h1> dell'header: qui basta un'etichetta per gli screen reader. */}
                     <label htmlFor="descrizione-serata" className="sr-only">
                         Descrivi la serata a parole
                     </label>
@@ -85,9 +89,9 @@ export function AiMoodScreen({ filtri, onChangeFiltri, onNavigate }: AiMoodScree
                         rows={4}
                         placeholder="Es. cena tranquilla per 4, vegetariani, zona centro"
                         aria-describedby="descrizione-aiuto"
-                        className="field resize-none leading-relaxed [--ring:var(--color-ai)] focus:border-ai-border"
+                        className="field resize-none leading-relaxed [--ring:var(--color-ai)] focus:border-ai-fg"
                     />
-                    <p id="descrizione-aiuto" className="mt-1.5 flex justify-between text-[11px] text-muted">
+                    <p id="descrizione-aiuto" className="mt-1.5 flex justify-between text-xs text-muted">
                         <span>{descrizioneVuota ? 'Scrivi qualcosa per ricevere i suggerimenti' : ''}</span>
                         <span>{descrizione.length} caratteri</span>
                     </p>
@@ -101,7 +105,10 @@ export function AiMoodScreen({ filtri, onChangeFiltri, onNavigate }: AiMoodScree
                         className="btn-ai mt-2"
                     >
                         {caricamento ? (
-                            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                            <>
+                                <Loader2 className="spinner h-4 w-4 animate-spin" aria-hidden="true" />
+                                <span className="spinner-text">Elaborazione…</span>
+                            </>
                         ) : (
                             <Sparkles className="h-4 w-4" aria-hidden="true" />
                         )}
@@ -109,60 +116,67 @@ export function AiMoodScreen({ filtri, onChangeFiltri, onNavigate }: AiMoodScree
                     </button>
                 </section>
 
-                <section aria-label="Filtri estratti dall'IA" className="flex flex-col gap-2">
-                    <h2 className="section-title mb-1">Filtri estratti</h2>
-                    <div
-                        className={`card divide-y divide-line overflow-hidden transition-opacity ${
-                            caricamento ? 'opacity-50' : ''
-                        }`}
-                    >
-                        {righe.map(({ etichetta, valore, icona: Icona }) => (
-                            <div key={etichetta} className="flex items-center justify-between px-4 py-3">
+                <section aria-labelledby="filtri-estratti-titolo" className="flex flex-col gap-2">
+                    <h2 id="filtri-estratti-titolo" className="section-title mb-1">
+                        Filtri estratti
+                    </h2>
+                    {suggeriti ? (
+                        <div
+                            className={`card divide-y divide-line overflow-hidden transition-opacity ${
+                                caricamento ? 'opacity-50' : ''
+                            }`}
+                        >
+                            <RigaFiltro icona={Smile} etichetta="Atmosfera" valore={suggeriti.atmosfera} />
+                            <RigaFiltro icona={Leaf} etichetta="Dieta" valore={suggeriti.dieta} />
+                            <div className="flex items-center justify-between bg-warn-soft px-4 py-3">
                                 <span className="flex items-center gap-2.5 text-sm font-medium text-ink">
-                                    <Icona className="h-4 w-4 text-ai-fg" aria-hidden="true" />
-                                    {etichetta}
+                                    <MapPin className="h-4 w-4 text-warn" aria-hidden="true" />
+                                    Zona
                                 </span>
-                                <span className="inline-flex items-center gap-1.5 text-sm font-medium text-muted">
-                                    {valore}
-                                    <Check className="h-3.5 w-3.5 text-brand-fg" aria-hidden="true" />
+                                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-warn">
+                                    <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                                    {suggeriti.zona} · da verificare
                                 </span>
                             </div>
-                        ))}
-                        <div className="flex items-center justify-between bg-warn-soft px-4 py-3">
-                            <span className="flex items-center gap-2.5 text-sm font-medium text-ink">
-                                <MapPin className="h-4 w-4 text-warn" aria-hidden="true" />
-                                Zona
-                            </span>
-                            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-warn">
-                                <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                                {suggeriti.zona} · verifica
-                            </span>
+                            <RigaFiltro icona={Sun} etichetta="Spazio" valore={suggeriti.spazio} />
                         </div>
-                        <div className="flex items-center justify-between px-4 py-3">
-                            <span className="flex items-center gap-2.5 text-sm font-medium text-ink">
-                                <Sun className="h-4 w-4 text-ai-fg" aria-hidden="true" />
-                                Spazio
-                            </span>
-                            <span className="inline-flex items-center gap-1.5 text-sm font-medium text-muted">
-                                {suggeriti.spazio}
-                                <Check className="h-3.5 w-3.5 text-brand-fg" aria-hidden="true" />
-                            </span>
-                        </div>
-                    </div>
+                    ) : (
+                        <p className="rounded-2xl border border-dashed border-line-strong px-4 py-6 text-center text-sm text-muted">
+                            Descrivi la serata e premi Suggerisci: i filtri compariranno qui
+                        </p>
+                    )}
                 </section>
             </main>
 
-            <footer className="footer-bar">
-                <button
-                    type="button"
-                    aria-label="Conferma o modifica i filtri suggeriti"
-                    onClick={handleConferma}
-                    className="btn-primary"
-                >
-                    <Check className="h-5 w-5" aria-hidden="true" />
-                    Conferma / modifica
-                </button>
-            </footer>
+            {suggeriti && (
+                <footer className="footer-bar">
+                    <button type="button" onClick={handleApplica} className="btn-primary">
+                        <Check className="h-5 w-5" aria-hidden="true" />
+                        Applica ai filtri
+                    </button>
+                </footer>
+            )}
+        </div>
+    )
+}
+
+interface RigaFiltroProps {
+    icona: typeof Smile
+    etichetta: string
+    valore: string
+}
+
+function RigaFiltro({ icona: Icona, etichetta, valore }: RigaFiltroProps) {
+    return (
+        <div className="flex items-center justify-between px-4 py-3">
+            <span className="flex items-center gap-2.5 text-sm font-medium text-ink">
+                <Icona className="h-4 w-4 text-ai-fg" aria-hidden="true" />
+                {etichetta}
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-sm font-medium text-muted">
+                {valore}
+                <Check className="h-3.5 w-3.5 text-brand-fg" aria-hidden="true" />
+            </span>
         </div>
     )
 }

@@ -24,6 +24,9 @@ export function JoinEveningScreen({
     const [nickname, setNickname] = useState('Giulia')
     const [preferenze, setPreferenze] = useState<PreferenzaAlimentare[]>([])
     const [nicknameMancante, setNicknameMancante] = useState(false)
+    /** Testo libero mostrato solo quando è selezionato "Altro...". */
+    const [altraPreferenza, setAltraPreferenza] = useState('')
+    const altroSelezionato = preferenze.includes('Altro...')
 
     const togglePreferenza = (preferenza: PreferenzaAlimentare) => {
         setPreferenze((precedenti) =>
@@ -50,7 +53,7 @@ export function JoinEveningScreen({
                 subtitle={
                     <>
                         Serata di <span className="font-semibold text-white">{nomeCreatore}</span> ·{' '}
-                        <span className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono tracking-widest text-orange-200">
+                        <span className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono tracking-widest text-header-accent-soft">
                             {codiceInvito}
                         </span>
                     </>
@@ -62,13 +65,13 @@ export function JoinEveningScreen({
             <main className="flex flex-1 animate-fade-up flex-col gap-5 px-6 py-6">
                 <div className="card flex items-center gap-4 p-4">
                     <span
-                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-orange-400 to-accent text-lg font-bold text-white shadow-md shadow-orange-500/25"
+                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent-light to-accent text-lg font-bold text-white shadow-md shadow-accent/25"
                         aria-hidden="true"
                     >
                         {(nickname.trim().charAt(0) || '?').toUpperCase()}
                     </span>
                     <div className="flex-1">
-                        <label htmlFor="nickname" className="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted">
+                        <label htmlFor="nickname" className="section-title mb-1 block">
                             Nickname
                         </label>
                         <input
@@ -112,6 +115,22 @@ export function JoinEveningScreen({
                             )
                         })}
                     </div>
+                    {altroSelezionato && (
+                        <div className="mt-3 animate-fade-up">
+                            <label htmlFor="altra-preferenza" className="mb-1.5 block text-sm font-semibold text-ink">
+                                Specifica
+                            </label>
+                            <input
+                                id="altra-preferenza"
+                                type="text"
+                                value={altraPreferenza}
+                                maxLength={40}
+                                placeholder="Es. senza lattosio"
+                                onChange={(event) => setAltraPreferenza(event.target.value)}
+                                className="field"
+                            />
+                        </div>
+                    )}
                     <p className="mt-3 flex items-start gap-1.5 text-xs text-muted">
                         <EyeOff className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         Usate solo per filtrare i locali: non mostrate agli altri partecipanti

@@ -8,13 +8,13 @@ import type { ScreenId } from '../types/menuMatch'
 /** Ogni schermata (MU-Fig.1 ÷ MU-Fig.10) con il titolo atteso e un elemento chiave. */
 const SCHERMATE: { id: ScreenId; titolo: string | RegExp; elementoChiave: () => HTMLElement }[] = [
     { id: 'home', titolo: 'Menu Match', elementoChiave: () => screen.getByRole('button', { name: 'Crea una nuova serata' }) },
-    { id: 'filters', titolo: 'Filtri Serata', elementoChiave: () => screen.getByRole('radiogroup', { name: 'Fascia di prezzo' }) },
+    { id: 'filters', titolo: 'Filtri Serata', elementoChiave: () => screen.getByRole('group', { name: 'Prezzo' }) },
     { id: 'lobby', titolo: 'Lobby Realtime', elementoChiave: () => screen.getByRole('list') },
     { id: 'voting', titolo: /Votazione \(1\/\d+\)/, elementoChiave: () => screen.getByRole('progressbar') },
     { id: 'results', titolo: 'Risultati Finali', elementoChiave: () => screen.getByText('Match!') },
     { id: 'restaurantDetail', titolo: 'Dettaglio Locale', elementoChiave: () => screen.getByRole('region', { name: 'Tag Community' }) },
-    { id: 'aiMood', titolo: 'Filtri Serata', elementoChiave: () => screen.getByLabelText('Descrivi la serata a parole') },
-    { id: 'auth', titolo: 'Accesso', elementoChiave: () => screen.getByRole('tablist') },
+    { id: 'aiMood', titolo: 'Descrivi la serata', elementoChiave: () => screen.getByLabelText('Descrivi la serata a parole') },
+    { id: 'auth', titolo: 'Accesso', elementoChiave: () => screen.getByRole('group', { name: 'Seleziona accesso o registrazione' }) },
     { id: 'joinEvening', titolo: 'Entra nella serata', elementoChiave: () => screen.getByLabelText('Nickname') },
 ]
 

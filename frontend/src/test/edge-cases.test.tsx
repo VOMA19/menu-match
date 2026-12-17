@@ -96,7 +96,7 @@ describe('Campi vuoti e input non validi', () => {
         const user = userEvent.setup()
         render(<App schermataIniziale="auth" />)
 
-        await user.click(screen.getByRole('tab', { name: 'Registrati' }))
+        await user.click(screen.getByRole('radio', { name: 'Registrati' }))
         await user.type(screen.getByLabelText('Email'), 'giulia@')
         await user.type(screen.getByLabelText('Password'), 'corta')
         await user.click(screen.getByRole('button', { name: 'Registrati' }))
@@ -105,7 +105,7 @@ describe('Campi vuoti e input non validi', () => {
         expect(screen.getByText(/almeno 8 caratteri/)).toBeInTheDocument()
 
         // Cambiando tab gli errori vengono azzerati
-        await user.click(screen.getByRole('tab', { name: 'Accedi' }))
+        await user.click(screen.getByRole('radio', { name: 'Accedi' }))
         expect(screen.queryAllByRole('alert')).toHaveLength(0)
     })
 
@@ -153,7 +153,7 @@ describe('Votazione e risultati: stati limite', () => {
         render(<App schermataIniziale="voting" />)
 
         for (let i = 0; i < RISTORANTI_MOCK.length; i++) {
-            await user.click(screen.getByRole('button', { name: 'Dislike, scarta questo locale' }))
+            await user.click(screen.getByRole('button', { name: 'Scarta questo locale' }))
         }
 
         expect(titolo('Risultati Finali')).toBeInTheDocument()
@@ -214,12 +214,18 @@ describe('Dati mancanti ed errori di sistema', () => {
         expect(screen.getByRole('heading', { name: 'Locale non disponibile' })).toBeInTheDocument()
     })
 
-    it('campi opzionali assenti: rating n.d., avviso allergeni di default, sito disabilitato, nessun tag', () => {
+    it('campi opzionali assenti: rating n.d., avviso allergeni di default, sito non disponibile, nessun tag', () => {
         renderWithTheme(<RestaurantDetailScreen ristorante={locale} onAggiungiTag={vi.fn()} onNavigate={vi.fn()} />)
 
         expect(screen.getByText('Rating: n.d. · Fonte: OpenStreetMap')).toBeInTheDocument()
         expect(screen.getByRole('note')).toHaveTextContent('Verificare direttamente con il locale')
-        expect(screen.getByRole('button', { name: 'Apri il sito ufficiale del locale' })).toBeDisabled()
+        expect(screen.queryByRole('link', { name: /Sito Ufficiale/ })).not.toBeInTheDocument()
+        expect(screen.getByText('Sito non disponibile')).toBeInTheDocument()
+        // Senza indirizzo la mappa cerca comunque per nome
+        expect(screen.getByRole('link', { name: /Apri Mappa/ })).toHaveAttribute(
+            'href',
+            'https://www.google.com/maps/search/?api=1&query=Bistrot%20Senza%20Dati',
+        )
         expect(screen.getByText(/Nessun tag ancora/)).toBeInTheDocument()
     })
 
@@ -229,14 +235,20 @@ describe('Dati mancanti ed errori di sistema', () => {
         expect(screen.getByRole('heading', { name: 'Locale non disponibile' })).toBeInTheDocument()
     })
 
-    it('Lobby: copia negli appunti non riuscita mostra un messaggio di errore', async () => {
+    it('Lobby: se la copia negli appunti fallisce il link compare già selezionato da copiare a mano', async () => {
         const user = userEvent.setup()
         render(<App schermataIniziale="lobby" />)
         vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('NotAllowedError'))
 
         await user.click(screen.getByRole('button', { name: 'Copia il link della serata' }))
 
-        expect(await screen.findByText('Copia non riuscita')).toBeInTheDocument()
+        const campo = await screen.findByLabelText('Copia il link manualmente')
+        const link = `${window.location.origin}/?invito=XYZ`
+        expect(campo).toHaveValue(link)
+        expect(campo).toHaveAttribute('readonly')
+        expect(campo).toHaveFocus()
+        expect((campo as HTMLInputElement).selectionStart).toBe(0)
+        expect((campo as HTMLInputElement).selectionEnd).toBe(link.length)
         expect(screen.getByRole('status')).toHaveTextContent('Impossibile copiare il link della serata')
     })
 })

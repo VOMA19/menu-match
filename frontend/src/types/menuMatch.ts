@@ -18,7 +18,8 @@ export type PriceRange = '$' | '$$' | '$$$'
 
 export type Atmosfera = 'Informale' | 'Romantico' | 'Gruppi' | 'Elegante'
 
-export type Dieta = 'Nessuna' | 'Vegetariano' | 'Vegano' | 'Senza glutine'
+/** Opzioni al femminile, concordate con "dieta" / "preferenza alimentare" (glossario uniforme). */
+export type Dieta = 'Nessuna' | 'Vegetariana' | 'Vegana' | 'Senza glutine'
 
 export type PreferenzaAlimentare = 'Vegetariana' | 'Vegana' | 'Senza glutine' | 'Altro...'
 
@@ -53,6 +54,8 @@ export interface Ristorante {
     prezzo: PriceRange
     fonte: string
     tags: string[]
+    /** Indirizzo usato per la ricerca su Google Maps. */
+    indirizzo?: string
     ratingLabel?: string
     sintesiIA?: SintesiIA
     allergeniAvviso?: string
