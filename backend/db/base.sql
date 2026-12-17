@@ -5,7 +5,7 @@ USE `menu_match`;
 CREATE TABLE IF NOT EXISTS `user` (
     `id`        uuid         NOT NULL,
     `nickname`  varchar(128) NOT NULL,
-    `password`  char(64)     NOT NULL,
+    `password`  varchar(256) NOT NULL,
     `mail`      varchar(128) NOT NULL,
     `create_at` timestamp(1) NOT NULL DEFAULT CURRENT_TIMESTAMP(1),
     `update_at` timestamp(1) NOT NULL DEFAULT CURRENT_TIMESTAMP(1),
