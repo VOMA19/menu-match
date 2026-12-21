@@ -3,12 +3,12 @@ CREATE DATABASE IF NOT EXISTS `menu_match` DEFAULT CHARACTER SET utf8mb4 COLLATE
 USE `menu_match`;
 
 CREATE TABLE IF NOT EXISTS `user` (
-    `id`        uuid         NOT NULL,
-    `nickname`  varchar(128) NOT NULL,
-    `password`  varchar(256) NOT NULL,
-    `mail`      varchar(128) NOT NULL,
-    `create_at` timestamp(1) NOT NULL DEFAULT CURRENT_TIMESTAMP(1),
-    `update_at` timestamp(1) NOT NULL DEFAULT CURRENT_TIMESTAMP(1),
+    `id`         uuid         NOT NULL,
+    `nickname`   varchar(128) NOT NULL,
+    `password`   varchar(256) NOT NULL,
+    `mail`       varchar(128) NOT NULL,
+    `created_at` timestamp(1) NOT NULL DEFAULT CURRENT_TIMESTAMP(1),
+    `updated_at` timestamp(1) NOT NULL DEFAULT CURRENT_TIMESTAMP(1),
 
     PRIMARY KEY (`id`),
 

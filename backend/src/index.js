@@ -21,6 +21,10 @@ app.use("/api/v1/hello", async (req, res, next) => {
     );
 });
 
+const userRoutes = require("./routes/user.route");
+
+app.use("/api/v1", userRoutes);
+
 app.use("/api/v1/*splat", async (req, res, next) => {
     return res.status(404).json(
         response.format(404, "Not Found", null)
