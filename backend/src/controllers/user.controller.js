@@ -2,6 +2,8 @@ const userModel = require("../models/user.model");
 
 const response = require("../utils/response");
 
+const hash = require("../utils/hash");
+
 async function getOne(req, res, next) {
     try {
         const {
@@ -74,7 +76,7 @@ async function create(req, res, next) {
 
         const data = {
             nickname,
-            password,
+            password: hash.hashPassword(password),
             mail,
         };
 
@@ -120,13 +122,13 @@ async function update(req, res, next) {
 
         const {
             nickname = user.nickname,
-            password = user.password,
-            mail     = user.mail
+            password,
+            mail     = user.mail,
         } = req.body;
 
         const data = {
             nickname,
-            password,
+            password: password ? hash.hashPassword(password) : user.password,
             mail,
         };
 
