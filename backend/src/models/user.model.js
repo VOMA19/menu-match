@@ -40,10 +40,12 @@ async function create(data) {
             nickname,
             password,
             mail,
+            type,
             created_at,
             updated_at
         )
         VALUES (
+            ?,
             ?,
             ?,
             ?,
@@ -54,12 +56,12 @@ async function create(data) {
     `;
 
     const {
-        nickname, password, mail,
+        nickname, password, mail, type
     } = data;
 
     const [result] = await db.execute(
         sql, [
-            id, nickname, password, mail
+            id, nickname, password, mail, type
         ]
     );
 
