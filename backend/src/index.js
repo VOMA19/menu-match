@@ -23,9 +23,11 @@ app.use("/api/v1/hello", async (req, res, next) => {
 
 const userRoutes = require("./routes/user.route");
 const authRoutes = require("./routes/auth.route");
+const meRoutes   = require("./routes/me.route");
 
 app.use("/api/v1", userRoutes);
 app.use("/api/v1", authRoutes);
+app.use("/api/v1", meRoutes);
 
 app.use("/api/v1/*splat", async (req, res, next) => {
     return res.status(404).json(
