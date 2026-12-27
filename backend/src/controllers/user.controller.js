@@ -19,7 +19,7 @@ async function getOne(req, res, next) {
         }
 
         const safeUser = {
-            ...user, password: null
+            ...user, password: null, type: null,
         };
 
         return res.status(200).json(response.format(
@@ -46,7 +46,7 @@ async function getAll(req, res, next) {
         }
 
         const safeUsers = users.map((user) => ({
-            ...user, password: null,
+            ...user, password: null, type: null,
         }));
 
         return res.status(200).json(response.format(
@@ -63,6 +63,7 @@ async function create(req, res, next) {
             nickname,
             password,
             mail,
+            type,
         } = req.body;
 
         if (!nickname ||
@@ -78,6 +79,7 @@ async function create(req, res, next) {
             nickname,
             password: hash.hashPassword(password),
             mail,
+            type,
         };
 
         const id = await userModel.create(data);
@@ -95,7 +97,7 @@ async function create(req, res, next) {
         }
 
         const safeUser = {
-            ...user, password: null
+            ...user, password: null, type: null,
         };
 
         return res.status(201).json(response.format(
@@ -141,7 +143,7 @@ async function update(req, res, next) {
         const userUpdate = await userModel.getOne(id);
 
         const safeUser = {
-            ...userUpdate, password: null
+            ...user, password: null, type: null,
         };
 
         return res.status(200).json(response.format(
@@ -167,7 +169,7 @@ async function remove(req, res, next) {
         }
 
         const safeUser = {
-            ...user, password: null
+            ...user, password: null, type: null,
         };
 
         const result = await userModel.remove(id);
