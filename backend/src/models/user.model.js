@@ -16,34 +16,6 @@ async function getOne(id) {
     return rows[0];
 }
 
-async function getOneByNickname(nickname) {
-    const sql = `
-        SELECT *
-        FROM   user u
-        WHERE  u.nickname = ?;
-    `;
-
-    const [rows] = await db.execute(
-        sql, [nickname]
-    );
-
-    return rows[0];
-}
-
-async function getOneByMail(mail) {
-    const sql = `
-        SELECT *
-        FROM   user u
-        WHERE  u.mail = ?;
-    `;
-
-    const [rows] = await db.execute(
-        sql, [mail]
-    );
-
-    return rows[0];
-}
-
 async function getAll(limit, offset) {
     const sql = `
         SELECT *
@@ -134,8 +106,6 @@ async function remove(id) {
 
 module.exports = {
     getOne,
-    getOneByNickname,
-    getOneByMail,
     getAll,
     create,
     update,
