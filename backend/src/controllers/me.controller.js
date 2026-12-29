@@ -61,7 +61,7 @@ async function update(req, res, next) {
         const userUpdate = await userModel.getOne(id);
 
         const safeUser = {
-            ...user, password: null, type: null,
+            ...userUpdate, password: null, type: null,
         };
 
         return res.status(200).json(response.format(
