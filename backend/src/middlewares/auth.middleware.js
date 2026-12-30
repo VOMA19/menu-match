@@ -26,7 +26,7 @@ async function userAuth(req, res, next) {
             }
         );
 
-        if (decoded.type !== "user") {
+        if (decoded.type !== "user" && decoded.type !== "admin") {
             return res.status(403).json(response.format(
                 403, "Forbidden", null
             ));
